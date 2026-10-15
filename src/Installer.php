@@ -193,9 +193,9 @@ final class Installer
      * a missing one is generated.
      *
      * @param array<string,mixed> $db
-     * @return true|string true, or an error message that includes the file to create by hand
+     * @return bool|string true, or an error message that includes the file to create by hand
      */
-    private function writeLocal(array $db): true|string
+    private function writeLocal(array $db): bool|string
     {
         $local = is_file($this->localFile()) ? (array) require $this->localFile() : [];
         $local['db'] = array_replace((array) ($local['db'] ?? []), [

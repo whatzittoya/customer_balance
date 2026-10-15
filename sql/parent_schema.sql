@@ -1,5 +1,5 @@
 -- =============================================================================
--- Quinos Customer Balance — PARENT DATABASE (customer_balance_db)
+-- Point Member — PARENT DATABASE (customer_balance_db)
 -- =============================================================================
 -- Holds what spans all clients: super admins, the client registry (name, slug,
 -- logo, which POS database is theirs) and which of a client's employees may

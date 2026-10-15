@@ -8,7 +8,7 @@ $logo = $logoUrl($client);
     <div class="login-head">
         <?php if ($logo): ?><img src="<?= $e($logo) ?>" alt=""><?php endif; ?>
         <div class="brand" style="font-size:22px;justify-content:center;"><?= $brand($client['name']) ?></div>
-        <div class="muted" style="font-size:13px;margin-top:4px;">Customer balance · staff sign in</div>
+        <div class="muted" style="font-size:13px;margin-top:4px;">Point Member · staff sign in</div>
     </div>
     <div class="card">
         <?php if (!empty($error)): ?>

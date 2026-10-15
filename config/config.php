@@ -17,8 +17,8 @@ declare(strict_types=1);
 $config = [
     // Shown in the super admin header, the admin login page and page titles.
     // Everything before the first space is plain, the rest takes the accent
-    // colour — "Quinos Balance" renders as Quinos + Balance.
-    'app_name' => getenv('APP_NAME') ?: 'Quinos Balance',
+    // colour — "Point Member" renders as Point + Member.
+    'app_name' => getenv('APP_NAME') ?: 'Point Member',
 
     'db' => [
         'host'        => getenv('DB_HOST') ?: '127.0.0.1',

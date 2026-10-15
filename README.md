@@ -1,4 +1,4 @@
-# Quinos Customer Balance
+# Point Member
 
 A multi-client customer balance viewer for Quinos POS databases. Built with Slim 4 and MySQL (PDO), and runs on ordinary cPanel hosting.
 
@@ -49,7 +49,7 @@ php -S 127.0.0.1:8080 index.php
 
 | Key | Env var | Default |
 | --- | --- | --- |
-| App name (super admin header) | `APP_NAME` | `Quinos Balance` |
+| App name (super admin header) | `APP_NAME` | `Point Member` |
 | DB host / port | `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` |
 | Parent DB name | `DB_PARENT` | `customer_balance_db` |
 | DB user / password | `DB_USER` / `DB_PASS` | `root` / *(empty)* |

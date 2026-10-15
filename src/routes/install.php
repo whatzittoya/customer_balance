@@ -10,10 +10,11 @@ use Slim\App;
 use Slim\Views\PhpRenderer;
 
 /**
- * First-run setup: /setup. Only registered while Installer::needed() — every
- * other URL redirects here until the database is ready.
+ * Setup: /setup. While Installer::needed() every other URL redirects here until
+ * the database is ready. Once installed, pass a `guard` (returns true for a
+ * signed-in super admin) to keep /setup open for later changes.
  *
- * @param array<string,mixed> $c basePath, installer, view
+ * @param array<string,mixed> $c basePath, installer, view, guard (optional)
  */
 return static function (App $app, array $c): void {
     /** @var Installer $installer */
@@ -21,8 +22,13 @@ return static function (App $app, array $c): void {
     /** @var PhpRenderer $view */
     $view = $c['view'];
     $basePath = (string) $c['basePath'];
+    /** @var (callable():bool)|null $guard */
+    $guard = $c['guard'] ?? null;
 
-    $app->map(['GET', 'POST'], '/setup', function (Request $req, Response $res) use ($installer, $view, $basePath) {
+    $app->map(['GET', 'POST'], '/setup', function (Request $req, Response $res) use ($installer, $view, $basePath, $guard) {
+        if ($guard !== null && !$guard()) {
+            return $res->withHeader('Location', $basePath . '/admin')->withStatus(302);
+        }
         $values = $installer->defaults();
         $errors = [];
 
@@ -31,6 +37,11 @@ return static function (App $app, array $c): void {
             $result = $installer->install($body);
             $errors = $result['errors'];
             if ($errors === []) {
+                if ($guard !== null) {
+                    Flash::set('ok', 'Database settings saved.');
+
+                    return $res->withHeader('Location', $basePath . '/admin')->withStatus(302);
+                }
                 Flash::set('ok', $result['created'] === []
                     ? 'Database connected — the tables were already there. Now create the super admin.'
                     : 'Database ready — created ' . implode(', ', $result['created']) . '. Now create the super admin.');
@@ -45,5 +56,7 @@ return static function (App $app, array $c): void {
         ]);
     });
 
-    $app->any('/{path:.*}', fn (Request $req, Response $res) => $res->withHeader('Location', $basePath . '/setup')->withStatus(302));
+    if ($guard === null) {
+        $app->any('/{path:.*}', fn (Request $req, Response $res) => $res->withHeader('Location', $basePath . '/setup')->withStatus(302));
+    }
 };

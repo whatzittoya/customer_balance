@@ -70,18 +70,17 @@ $brand = static function (?string $name = null) use ($config, $esc): string {
  * MySQL credentials and creates them, everything else redirects there.
  * ------------------------------------------------------------------- */
 $installer = new Installer($config, __DIR__);
+$installView = new PhpRenderer(__DIR__ . '/templates', [
+    'basePath' => $basePath, 'appName' => (string) $config['app_name'], 'brand' => $brand, 'e' => $esc,
+]);
+$installView->setLayout('install/layout.php');
 if ($installer->needed()) {
-    $installView = new PhpRenderer(__DIR__ . '/templates', [
-        'basePath' => $basePath, 'appName' => (string) $config['app_name'], 'brand' => $brand, 'e' => $esc,
-    ]);
-    $installView->setLayout('install/layout.php');
     (require __DIR__ . '/src/routes/install.php')($app, [
         'installer' => $installer, 'view' => $installView, 'basePath' => $basePath,
     ]);
     $app->run();
     exit;
 }
-$app->get('/setup', static fn ($req, $res) => $res->withHeader('Location', $basePath . '/admin')->withStatus(302));
 
 /* ---------------------------------------------------------- Dependencies */
 $parentPdo  = Database::parent($config['db']);
@@ -144,6 +143,13 @@ $container = [
 
 /* --------------------------------------------------------------- Routes  */
 $app->get('/', static fn ($req, $res) => $res->withHeader('Location', $basePath . '/admin')->withStatus(302));
+
+// After install, /setup stays available for changing the database settings,
+// but only to a signed-in super admin.
+(require __DIR__ . '/src/routes/install.php')($app, [
+    'installer' => $installer, 'view' => $installView, 'basePath' => $basePath,
+    'guard' => static fn (): bool => $saAuth->check(),
+]);
 
 // Admin first: its static paths must win over the /{slug} catch-all.
 (require __DIR__ . '/src/routes/admin.php')($app, $container);

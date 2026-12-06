@@ -1,17 +1,31 @@
-# Keep vendor/ committed so it can be copied to XAMPP without Composer.
-# (Comment out the line below if you prefer running `composer install` on the server.)
-# /vendor/
-
-.env
-.DS_Store
 *.log
+.DS_Store
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.fleet
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+Homestead.json
+Homestead.yaml
+Thumbs.db
 
-# Machine-local config overrides (DB password etc.)
-/config/local.php
+# Old Slim config/local.php kept locally (holds secrets)
+/.slim-local.php.bak
 
-# Client logos uploaded through the super admin
-/uploads/logos/*
-!/uploads/logos/.gitkeep
-
-# Written when first-run setup completes; keeps the setup page closed
-/config/installed.lock
+# Uploaded images (keep the folder and its .htaccess)
+/public/uploads/*
+!/public/uploads/.htaccess

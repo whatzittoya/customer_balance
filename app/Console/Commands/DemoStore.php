@@ -158,17 +158,17 @@ class DemoStore extends Command
 
         // ---------------------------------------------------------------- vouchers
         $vouchers = [
-            ['Gratis Kopi Susu', 'Satu Kopi Susu Gula Aren ukuran regular, gratis.', 'Berlaku untuk dine-in dan take away. Satu kali pakai per member.', 'all', null, now()->addMonths(2), 20, 'Gratis Kopi Susu', 'Kopi Susu Gula Aren regular'],
-            ['Diskon 20% Pastry', 'Potongan 20% untuk semua pastry: croissant, danish, dan cinnamon roll.', 'Maksimal 2 pastry per transaksi. Tidak bisa digabung dengan promo lain.', 'all', null, now()->addMonth()->endOfMonth(), 9, 'Diskon 20%', 'Untuk semua pastry'],
-            ['Buy 1 Get 1 Latte', 'Beli satu Caffe Latte, gratis satu lagi.', 'Khusus member terpilih. Berlaku Senin sampai Kamis.', 'selected', null, now()->addWeeks(3), 4, 'Buy 1 Get 1', 'Caffe Latte, Senin - Kamis'],
-            ['Birthday Treat', 'Hadiah ulang tahun: satu minuman pilihan dan satu slice cake.', 'Tunjukkan voucher ini di kasir. Satu kali pakai.', 'selected', null, now()->addMonths(3), 30, 'Birthday Treat', 'Minuman + slice cake'],
-            ['Promo Akhir Tahun', 'Semua minuman signature Rp 25.000 selama akhir tahun.', 'Berlaku di semua outlet Demo Coffee.', 'all', now()->addWeek(), now()->addWeek()->addDays(21), 1, 'Promo Akhir Tahun', 'Signature Rp 25.000'],
+            ['Gratis Kopi Susu', 'Satu Kopi Susu Gula Aren ukuran regular, gratis.', 'Berlaku untuk dine-in dan take away. Satu kali pakai per member.', 'all', null, now()->addMonths(2), 20, 'Gratis Kopi Susu', 'Kopi Susu Gula Aren regular', 'voucher-kopi-susu'],
+            ['Diskon 20% Pastry', 'Potongan 20% untuk semua pastry: croissant, danish, dan cinnamon roll.', 'Maksimal 2 pastry per transaksi. Tidak bisa digabung dengan promo lain.', 'all', null, now()->addMonth()->endOfMonth(), 9, 'Diskon 20%', 'Untuk semua pastry', 'voucher-pastry'],
+            ['Buy 1 Get 1 Latte', 'Beli satu Caffe Latte, gratis satu lagi.', 'Khusus member terpilih. Berlaku Senin sampai Kamis.', 'selected', null, now()->addWeeks(3), 4, 'Buy 1 Get 1', 'Caffe Latte, Senin - Kamis', 'voucher-b1g1'],
+            ['Birthday Treat', 'Hadiah ulang tahun: satu minuman pilihan dan satu slice cake.', 'Tunjukkan voucher ini di kasir. Satu kali pakai.', 'selected', null, now()->addMonths(3), 30, 'Birthday Treat', 'Minuman + slice cake', 'voucher-birthday'],
+            ['Promo Akhir Tahun', 'Semua minuman signature Rp 25.000 selama akhir tahun.', 'Berlaku di semua outlet Demo Coffee.', 'all', now()->addWeek(), now()->addWeek()->addDays(21), 1, 'Promo Akhir Tahun', 'Signature Rp 25.000', 'voucher-akhir-tahun'],
         ];
         $made = [];
-        foreach ($vouchers as $k => [$title, $desc, $terms, $aud, $from, $until, $daysAgo, $headline, $sub]) {
+        foreach ($vouchers as $k => [$title, $desc, $terms, $aud, $from, $until, $daysAgo, $headline, $sub, $photo]) {
             $v = new Voucher([
                 'client_id' => $client->id, 'title' => $title, 'description' => $desc, 'terms' => $terms,
-                'image_path' => $this->promoImage('vouchers', $slug, 1200, 675, $headline, $sub, $k),
+                'image_path' => $this->promoImage('vouchers', $slug, 1200, 675, $headline, $sub, $photo),
                 'valid_from' => $from?->toDateString(), 'valid_until' => $until->toDateString(),
                 'audience' => $aud, 'active' => true, 'created_by_employee_id' => $adminId,
             ]);
@@ -188,13 +188,13 @@ class DemoStore extends Command
 
         // ---------------------------------------------------------------- banners
         foreach ([
-            ['Menu Baru: Es Kopi Pandan', 'Segar, wangi, cuma di Demo Coffee'],
-            ['Top Up Saldo, Dapat Bonus', 'Top up Rp 500.000 bonus Rp 50.000'],
-            ['Naik ke Tier Gold', 'Diskon 10% setiap hari untuk member Gold'],
-        ] as $k => [$headline, $sub]) {
+            ['Menu Baru: Es Kopi Pandan', 'Segar, wangi, cuma di Demo Coffee', 'banner-es-kopi'],
+            ['Top Up Saldo, Dapat Bonus', 'Top up Rp 500.000 bonus Rp 50.000', 'banner-topup'],
+            ['Naik ke Tier Gold', 'Diskon 10% setiap hari untuk member Gold', 'banner-tier'],
+        ] as $k => [$headline, $sub, $photo]) {
             ClientBanner::create([
                 'client_id' => $client->id, 'sort' => $k, 'active' => true, 'link_url' => null,
-                'image_path' => $this->promoImage('banners', $slug, 1200, 600, $headline, $sub, $k + 1),
+                'image_path' => $this->promoImage('banners', $slug, 1200, 600, $headline, $sub, $photo),
             ]);
         }
 
@@ -439,17 +439,30 @@ class DemoStore extends Command
     }
 
     /** A promo picture: gradient, decorative circles, a cup and the headline. */
-    private function promoImage(string $dir, string $slug, int $w, int $h, string $headline, string $sub, int $variant): string
+    /**
+     * A promo picture: one of the photos in resources/demo (cover-cropped),
+     * darkened towards the left so the headline reads, plus the headline.
+     */
+    private function promoImage(string $dir, string $slug, int $w, int $h, string $headline, string $sub, string $photo): string
     {
-        $pairs = [[self::PRIMARY, '#2e1f15'], [self::SECONDARY, '#7a4b2a'], ['#4a6b3a', '#24361c'], ['#8c2f39', '#4a161c'], ['#1f4e5f', '#0f2730']];
-        [$from, $to] = $pairs[$variant % count($pairs)];
+        $file = resource_path('demo/' . $photo . '.jpg');
+        $src = is_file($file) ? @imagecreatefromjpeg($file) : false;
+        if ($src === false) {
+            throw new RuntimeException("Missing demo photo resources/demo/{$photo}.jpg");
+        }
         $im = imagecreatetruecolor($w, $h);
-        $this->gradient($im, $from, $to);
+        [$sw, $sh] = [imagesx($src), imagesy($src)];
+        $scale = max($w / $sw, $h / $sh);
+        [$cw, $ch] = [(int) round($w / $scale), (int) round($h / $scale)];
+        imagecopyresampled($im, $src, 0, 0, (int) (($sw - $cw) / 2), (int) (($sh - $ch) / 2), $w, $h, $cw, $ch);
+        imagedestroy($src);
+
+        // Dark wash: strong on the left, gone by ~80% of the width.
         imagealphablending($im, true);
-        $soft = $this->color($im, '#ffffff', 112);
-        imagefilledellipse($im, (int) ($w * 0.86), (int) ($h * 0.18), (int) ($h * 0.9), (int) ($h * 0.9), $soft);
-        imagefilledellipse($im, (int) ($w * 0.72), (int) ($h * 1.05), (int) ($h * 0.8), (int) ($h * 0.8), $soft);
-        $this->cup($im, (int) ($w * 0.8), (int) ($h * 0.55), (int) ($h * 0.38), $this->color($im, '#f5e6d3'), $this->color($im, $to));
+        for ($x = 0; $x < $w; $x++) {
+            $t = min(1, $x / ($w * 0.8));
+            imageline($im, $x, 0, $x, $h, imagecolorallocatealpha($im, 20, 12, 6, (int) (25 + 102 * $t * $t)));
+        }
 
         $cream = $this->color($im, '#f5e6d3');
         $x = (int) ($w * 0.09);

@@ -126,6 +126,13 @@
     <div style="flex:1;min-width:260px;max-width:360px;">
         <div class="card">
             <h2>Member app</h2>
+            @if ($otp)
+                <div style="border:1px solid #c7d2fe;background:#eef2ff;border-radius:10px;padding:10px 12px;margin-bottom:14px;">
+                    <div class="muted" style="font-size:13px;">Sign-in code waiting</div>
+                    <div style="font-size:28px;font-weight:700;letter-spacing:.18em;font-family:ui-monospace,Menlo,monospace;">{{ substr($otp->code, 0, 3) }} {{ substr($otp->code, 3) }}</div>
+                    <div class="muted" style="font-size:13px;">Valid until {{ \Carbon\Carbon::parse($otp->expires_at)->format('H:i') }}. Only give it to the member in person.</div>
+                </div>
+            @endif
             @if ($code === '')
                 <p class="muted" style="font-size:14px;margin:0;">No member code in the POS, so this customer can't use the app. Set a code on the customer in the POS first.</p>
             @else
@@ -134,7 +141,7 @@
                     <label style="margin-top:0;">E-mail for sign-in codes</label>
                     <input type="email" name="email" value="{{ old('email', $customer['email']) }}" placeholder="name@example.com">
                     @error('email')<div class="error">{{ $message }}</div>@enderror
-                    <div class="hint">Members sign in with their code <code>{{ $code }}</code> or name, then a 6-digit code sent here. Saved in the POS.</div>
+                    <div class="hint">Members sign in with their code <code>{{ $code }}</code> or name, then a 6-digit code sent here (also shown on this page while it is valid). Saved in the POS.</div>
                     <div class="actions" style="margin-top:10px;"><button class="btn btn-primary btn-sm">Save e-mail</button></div>
                 </form>
             @endif

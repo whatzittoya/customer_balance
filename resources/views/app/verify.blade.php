@@ -2,8 +2,13 @@
 @section('content')
 <div class="auth">
     <div class="logo"><div class="ph">@include('app._icon', ['n' => 'mail', 'size' => 36])</div></div>
-    <h2>Check your e-mail</h2>
-    <p class="sub">Hi {{ $name }}, we sent a 6-digit code to<br><strong>{{ $masked }}</strong></p>
+    @if ($masked !== '')
+        <h2>Check your e-mail</h2>
+        <p class="sub">Hi {{ $name }}, we sent a 6-digit code to<br><strong>{{ $masked }}</strong>.<br>No e-mail yet? Ask our staff for the code.</p>
+    @else
+        <h2>Ask our staff</h2>
+        <p class="sub">Hi {{ $name }}, your 6-digit code is ready.<br>Our staff can see it — ask them at the counter.</p>
+    @endif
     @include('app._flash')
     <form method="post" action="{{ route('app.verify') }}">
         @csrf
@@ -17,7 +22,7 @@
         <button class="linkbtn" id="resend" @disabled($wait > 0) data-wait="{{ $wait }}">Send a new code</button>
     </form>
     <p class="center small"><a class="muted" href="{{ route('app.restart') }}">Not you? Use another account</a></p>
-    <p class="center muted small">Can't find it? Look in your spam folder.</p>
+    @if ($masked !== '')<p class="center muted small">Can't find it? Look in your spam folder.</p>@endif
 </div>
 <script>
 (function () {

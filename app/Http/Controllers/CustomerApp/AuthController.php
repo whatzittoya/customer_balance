@@ -41,7 +41,7 @@ class AuthController extends Controller
         }
 
         return view('app.verify', [
-            'masked' => CustomerAuth::maskEmail($pending['email']),
+            'masked' => $pending['email'] !== '' ? CustomerAuth::maskEmail($pending['email']) : '',
             'name'   => $pending['name'],
             'wait'   => CustomerAuth::resendWait($client, $pending['code']),
         ]);
@@ -68,7 +68,9 @@ class AuthController extends Controller
             return redirect()->route('app.login');
         }
 
-        return back()->with($error === null ? 'ok' : 'err', $error ?? 'We sent you a new code.');
+        $done = CustomerAuth::pending($client)['email'] !== '' ? 'We sent you a new code.' : 'A new code is ready. Ask our staff for it.';
+
+        return back()->with($error === null ? 'ok' : 'err', $error ?? $done);
     }
 
     public function restart()

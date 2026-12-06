@@ -7,6 +7,7 @@ use App\Models\ClientAnnouncement;
 use App\Models\Voucher;
 use App\Pos\PosCustomers;
 use App\Pos\PosTransactions;
+use App\Support\CustomerAuth;
 use App\Support\QrService;
 use App\Support\Store;
 use App\Support\Tiers;
@@ -45,6 +46,7 @@ class CustomerController extends Controller
             'sharedWith' => $code !== '' ? (int) ($customers->duplicateCodes()[$code] ?? 0) : 0,
             'vouchers'   => $vouchers,
             'tier'       => $code !== '' ? Tiers::for($client, $code) : null,
+            'otp'        => CustomerAuth::activeCode($client, $code),
             'messages'   => $code === '' ? collect() : ClientAnnouncement::where('client_id', $client->id)
                 ->where('customer_code', $code)->latest()->limit(10)->get(),
         ]);

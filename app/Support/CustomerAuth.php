@@ -17,7 +17,9 @@ use Throwable;
  * Customer app sign-in, per store:
  *
  *   1. begin(): the customer types their member code or full name; we find the
- *      POS customer and e-mail them a 6-digit code (10 min, 5 tries).
+ *      POS customer and make a 6-digit code (10 min, 5 tries). It is e-mailed
+ *      when they have an address, and store staff see it on the customer's page
+ *      so they can read it out when the e-mail is slow or there is none.
  *   2. verify(): the right code starts a remember-me session — a random token in
  *      an HttpOnly cookie scoped to /<slug>, only its sha256 stored in
  *      customer_sessions.
@@ -63,14 +65,14 @@ class CustomerAuth
         }
         $customer = $matches[0];
         $email = trim((string) $customer['email']);
-        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            return 'Your membership has no e-mail address yet. Please ask our staff to add it, then try again.';
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $email = ''; // no usable address: the code is only shown to staff
         }
 
         // A code went out less than a minute ago (double tap, back button):
         // it is still valid, so go straight to entering it.
         if (self::resendWait($client, (string) $customer['code']) > 0) {
-            session()->flash('ok', 'We sent you a code a moment ago — check your e-mail.');
+            session()->flash('ok', 'We made you a code a moment ago — check your e-mail or ask our staff.');
         } elseif (($error = self::sendCode($client, (string) $customer['code'], (string) $customer['name'], $email, $ip)) !== null) {
             return $error;
         }
@@ -137,14 +139,6 @@ class CustomerAuth
 
         $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        try {
-            Mail::to($email, $name)->send(new CustomerOtpMail($client, $name, $otp, (int) $cfg['ttl_minutes']));
-        } catch (Throwable $e) {
-            report($e);
-
-            return "We couldn't send the e-mail right now. Please try again in a moment.";
-        }
-
         RateLimiter::hit($byCode, 3600);
         RateLimiter::hit($byIp, 3600);
         // Only the newest code is valid.
@@ -155,12 +149,23 @@ class CustomerAuth
             'client_id'     => $client->id,
             'customer_code' => $code,
             'email'         => $email,
+            // Kept readable so staff can give it out; it lives 10 minutes and allows 5 tries.
+            'code'          => $otp,
             'code_hash'     => Hash::make($otp),
             'expires_at'    => now()->addMinutes((int) $cfg['ttl_minutes']),
             'attempts'      => 0,
             'ip'            => $ip,
             'created_at'    => now(),
         ]);
+
+        if ($email !== '') {
+            try {
+                Mail::to($email, $name)->send(new CustomerOtpMail($client, $name, $otp, (int) $cfg['ttl_minutes']));
+            } catch (Throwable $e) {
+                report($e);
+                session()->flash('err', "We couldn't send the e-mail right now. Ask our staff for your code.");
+            }
+        }
 
         return null;
     }
@@ -186,7 +191,8 @@ class CustomerAuth
         if ((int) $otp->attempts >= $max) {
             return 'Too many wrong tries. Ask for a new code.';
         }
-        if (strlen($input) !== 6 || !Hash::check($input, $otp->code_hash)) {
+        $right = $otp->code !== null ? hash_equals((string) $otp->code, $input) : Hash::check($input, $otp->code_hash);
+        if (strlen($input) !== 6 || !$right) {
             DB::table('customer_otps')->where('id', $otp->id)->increment('attempts');
             $left = $max - (int) $otp->attempts - 1;
 
@@ -267,6 +273,24 @@ class CustomerAuth
         }
         Cookie::queue(Cookie::forget(self::cookieName($client), self::cookiePath($client)));
         self::$current[$client->id] = [];
+    }
+
+    /**
+     * The sign-in code a member is waiting for right now (unused, not expired,
+     * tries left), for the staff customer page. Null when there is none.
+     */
+    public static function activeCode(Client $client, string $code): ?object
+    {
+        if ($code === '') {
+            return null;
+        }
+        $otp = DB::table('customer_otps')
+            ->where('client_id', $client->id)->where('customer_code', $code)
+            ->whereNull('used_at')->whereNotNull('code')
+            ->orderByDesc('id')->first();
+
+        return $otp !== null && now()->lessThan($otp->expires_at)
+            && (int) $otp->attempts < (int) config('pointmember.otp.max_attempts') ? $otp : null;
     }
 
     /** "p***@gmail.com" */

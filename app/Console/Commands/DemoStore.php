@@ -194,7 +194,7 @@ class DemoStore extends Command
         ] as $k => [$headline, $sub]) {
             ClientBanner::create([
                 'client_id' => $client->id, 'sort' => $k, 'active' => true, 'link_url' => null,
-                'image_path' => $this->promoImage('banners', $slug, 1200, 500, $headline, $sub, $k + 1),
+                'image_path' => $this->promoImage('banners', $slug, 1200, 600, $headline, $sub, $k + 1),
             ]);
         }
 
@@ -452,7 +452,7 @@ class DemoStore extends Command
         $this->cup($im, (int) ($w * 0.8), (int) ($h * 0.55), (int) ($h * 0.38), $this->color($im, '#f5e6d3'), $this->color($im, $to));
 
         $cream = $this->color($im, '#f5e6d3');
-        $x = (int) ($w * 0.07);
+        $x = (int) ($w * 0.09);
         $this->text($im, strtoupper('Demo Coffee'), (int) ($h * 0.045), $x, (int) ($h * 0.2), $this->color($im, '#f5e6d3', 30));
         $size = (int) ($h * 0.11);
         $lines = $this->wrap($headline, $size, (int) ($w * 0.58));

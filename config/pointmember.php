@@ -26,6 +26,14 @@ return [
     // Customer app sign-in cookie lifetime.
     'customer_session_days' => 90,
 
+    // New, blank store databases (super admin "Create a new database").
+    // driver: auto (cPanel uapi when available, else CREATE DATABASE), cpanel or mysql.
+    // prefix: put in front of "pm_<slug>"; empty = the cPanel account prefix of DB_USERNAME.
+    'pos_db' => [
+        'driver' => env('POINT_POS_DB_DRIVER', 'auto'),
+        'prefix' => env('POINT_POS_DB_PREFIX', ''),
+    ],
+
     // Upload limits (kilobytes) and the longest image edge kept after re-encoding.
     'upload_max_kb' => 3072,
     'image_max_px'  => 1600,

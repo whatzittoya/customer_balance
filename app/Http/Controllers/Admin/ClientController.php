@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Support\Images;
+use App\Support\PosDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -28,17 +29,36 @@ class ClientController extends Controller
 
     public function create()
     {
-        return view('admin.client_form', ['store' => null, 'databases' => $this->databases()]);
+        return view('admin.client_form', [
+            'store' => null, 'databases' => $this->databases(), 'newDbPrefix' => PosDatabase::nameFor(''),
+        ]);
     }
 
     public function store(Request $request)
     {
-        $data = $this->validated($request, null);
+        $newDb = $request->input('db_mode') === 'new';
+        $data = $this->validated($request, null, $newDb);
+
+        if ($newDb) {
+            $data['db_name'] = PosDatabase::nameFor($data['slug']);
+            if (Client::where('db_name', $data['db_name'])->exists() || PosDatabase::exists($data['db_name'])) {
+                return back()->withInput()->withErrors(['db_name' => "Database {$data['db_name']} already exists. Pick it from the list instead."]);
+            }
+            try {
+                PosDatabase::create($data['db_name']);
+            } catch (Throwable $e) {
+                report($e);
+
+                return back()->withInput()->withErrors(['db_name' => $e->getMessage()]);
+            }
+        }
+
         $data['logo_path'] = $this->logo($request, $data['slug'], null);
         $client = Client::create($data);
 
-        return redirect()->route('admin.employees', $client->id)
-            ->with('ok', 'Client "' . $client->name . '" created. Now give their staff access.');
+        return redirect()->route('admin.employees', $client->id)->with('ok', $newDb
+            ? 'Client "' . $client->name . '" created with a new database (' . $client->db_name . '). Add their staff here.'
+            : 'Client "' . $client->name . '" created. Now give their staff access.');
     }
 
     public function edit(Client $store)
@@ -61,7 +81,7 @@ class ClientController extends Controller
     }
 
     /** @return array<string,mixed> */
-    private function validated(Request $request, ?Client $existing): array
+    private function validated(Request $request, ?Client $existing, bool $newDb = false): array
     {
         $request->merge(['slug' => strtolower(trim((string) $request->input('slug')))]);
         $data = $request->validate([
@@ -71,7 +91,7 @@ class ClientController extends Controller
                 'not_in:' . implode(',', Client::RESERVED_SLUGS),
                 'unique:clients,slug' . ($existing ? ',' . $existing->id : ''),
             ],
-            'db_name' => ['required', 'string', function ($attr, $value, $fail) {
+            'db_name' => $newDb ? ['nullable'] : ['required', 'string', function ($attr, $value, $fail) {
                 if (($why = $this->checkDatabase((string) $value)) !== null) {
                     $fail($why);
                 }
@@ -81,13 +101,14 @@ class ClientController extends Controller
             'slug.regex'  => 'Lowercase letters, digits and dashes (not at the start or end).',
             'slug.not_in' => 'That slug is reserved by the app.',
             'slug.unique' => 'Another client already uses this slug.',
+            'db_name.required' => 'Pick the POS database, or choose "Create a new database".',
             'logo.max'    => 'Logo must be 1 MB or smaller.',
         ]);
 
         return [
             'name'    => trim($data['name']),
             'slug'    => $data['slug'],
-            'db_name' => $data['db_name'],
+            'db_name' => $newDb ? null : $data['db_name'],
             'active'  => $request->boolean('active'),
         ];
     }

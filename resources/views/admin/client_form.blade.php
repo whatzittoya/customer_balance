@@ -30,13 +30,25 @@
         </div>
 
         <label for="db_name">Client database</label>
-        <select id="db_name" name="db_name" required>
-            <option value="">— pick the POS database —</option>
-            @foreach ($databases as $db)
-                <option value="{{ $db }}" @selected($val('db_name') === $db)>{{ $db }}</option>
-            @endforeach
-        </select>
-        <div class="hint">Same server and credentials as this app. It must have tbl_customers, tbl_employees and tbl_point_transactions.</div>
+        @unless ($isEdit)
+            @php $mode = old('db_mode', 'existing'); @endphp
+            <label class="check" style="margin:4px 0;"><input type="radio" name="db_mode" value="existing" @checked($mode !== 'new')> Use an existing POS database</label>
+            <label class="check" style="margin:4px 0 8px;"><input type="radio" name="db_mode" value="new" @checked($mode === 'new')> Create a new, empty database</label>
+        @endunless
+        <div id="dbExisting">
+            <select id="db_name" name="db_name">
+                <option value="">— pick the POS database —</option>
+                @foreach ($databases as $db)
+                    <option value="{{ $db }}" @selected($val('db_name') === $db)>{{ $db }}</option>
+                @endforeach
+            </select>
+            <div class="hint">Same server and credentials as this app. It must have tbl_customers, tbl_employees and tbl_point_transactions.</div>
+        </div>
+        @unless ($isEdit)
+            <div id="dbNew" class="hint" style="margin-top:0;">
+                A database named <code>{{ $newDbPrefix }}<span id="dbPreview">{{ str_replace('-', '_', $val('slug')) ?: 'slug' }}</span></code> is created with empty customer, staff and point tables. Add the store's staff on the next page.
+            </div>
+        @endunless
         @error('db_name')<div class="error">{{ $message }}</div>@enderror
 
         <label for="logo">Logo</label>
@@ -72,7 +84,22 @@
         return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
             .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
     }
-    function show() { preview.textContent = slug.value || 'slug'; }
+    var dbPreview = document.getElementById('dbPreview');
+    function show() {
+        preview.textContent = slug.value || 'slug';
+        if (dbPreview) { dbPreview.textContent = (slug.value || 'slug').replace(/-/g, '_'); }
+    }
+    var modes = document.querySelectorAll('input[name="db_mode"]');
+    function mode() {
+        var isNew = document.querySelector('input[name="db_mode"]:checked');
+        isNew = isNew && isNew.value === 'new';
+        document.getElementById('dbExisting').style.display = isNew ? 'none' : '';
+        document.getElementById('db_name').required = !isNew;
+        var n = document.getElementById('dbNew');
+        if (n) { n.style.display = isNew ? '' : 'none'; }
+    }
+    modes.forEach(function (r) { r.addEventListener('change', mode); });
+    mode();
     name.addEventListener('input', function () { if (auto) { slug.value = slugify(name.value); show(); } });
     slug.addEventListener('input', function () { auto = false; show(); });
 })();

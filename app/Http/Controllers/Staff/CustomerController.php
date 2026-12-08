@@ -72,6 +72,19 @@ class CustomerController extends Controller
         return response($png, 200, $headers);
     }
 
+    /** QR code of the customer app's address, for posters and the counter. */
+    public function appQr(Request $request, QrService $qr)
+    {
+        $client = Store::get();
+        $png = $qr->png($client->url('/app/'), $client->logo_path ? public_path($client->logo_path) : null);
+        $headers = ['Content-Type' => 'image/png', 'Cache-Control' => 'private, max-age=3600'];
+        if ($request->boolean('dl')) {
+            $headers['Content-Disposition'] = 'attachment; filename="' . $client->slug . '-member-app-qr.png"';
+        }
+
+        return response($png, 200, $headers);
+    }
+
     /** Staff set the e-mail address customers receive their sign-in codes at. */
     public function saveEmail(Request $request, int $customer)
     {

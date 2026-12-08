@@ -17,6 +17,21 @@
     <a class="btn" href="{{ route('staff.qr') }}">QR codes</a>
 </div>
 
+@php($appUrl = \App\Support\Store::get()->url('/app/'))
+<div class="card app-link">
+    <img src="{{ route('staff.app.qr') }}" alt="QR code of the member app" class="app-link-qr">
+    <div style="flex:1;min-width:0;">
+        <h2 style="margin:0 0 4px;">Member app for customers</h2>
+        <div class="hint" style="margin:0 0 8px;">Customers open this on their phone (or scan the QR code), sign in with their member code and see their balance, vouchers and history.</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <input type="text" readonly value="{{ $appUrl }}" id="appUrl" style="flex:1;min-width:200px;font-size:13px;" onclick="this.select()">
+            <button type="button" class="btn btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('appUrl').value);this.textContent='Copied'">Copy</button>
+            <a class="btn btn-sm" href="{{ $appUrl }}" target="_blank" rel="noopener">Open</a>
+            <a class="btn btn-sm" href="{{ route('staff.app.qr', ['dl' => 1]) }}">Download QR</a>
+        </div>
+    </div>
+</div>
+
 <form class="filterbar" method="get" action="{{ route('staff.customers') }}">
     <input type="search" name="q" value="{{ $q }}" placeholder="Search name, code or phone…" data-filter=".js-cust" data-noun="match" autocomplete="off">
     <button class="btn" type="submit">Search all</button>

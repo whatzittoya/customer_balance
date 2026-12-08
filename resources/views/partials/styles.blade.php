@@ -84,6 +84,10 @@
     .logo-thumb{width:40px;height:40px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:#fff;}
     .logo-ph{width:40px;height:40px;border-radius:8px;background:var(--grad);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;}
     code{background:#f1f0f8;padding:1px 6px;border-radius:5px;font-size:13px;}
+    /* member app link on the staff Customers page */
+    .app-link{display:flex;gap:16px;align-items:center;}
+    .app-link-qr{width:96px;height:96px;border:1px solid var(--line);border-radius:8px;background:#fff;flex:none;}
+    @media (max-width:560px){.app-link{flex-direction:column;align-items:stretch;}.app-link-qr{align-self:center;width:140px;height:140px;}}
     /* a client's Manage pages */
     .client-head{display:flex;align-items:center;gap:12px;}
     .client-head .logo-thumb,.client-head .logo-ph{width:48px;height:48px;}

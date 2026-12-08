@@ -56,6 +56,7 @@ Route::prefix('{slug}')->where(['slug' => '[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?'
         Route::get('customers/{customer}', [Staff\CustomerController::class, 'show'])->whereNumber('customer')->name('staff.customer');
         Route::get('customers/{customer}/qr.png', [Staff\CustomerController::class, 'qrPng'])->whereNumber('customer')->name('staff.customer.qr')->middleware('nohistory');
         Route::post('customers/{customer}/email', [Staff\CustomerController::class, 'saveEmail'])->whereNumber('customer')->name('staff.customer.email');
+        Route::get('app-qr.png', [Staff\CustomerController::class, 'appQr'])->name('staff.app.qr')->middleware('nohistory');
         Route::get('qr', [Staff\QrController::class, 'index'])->name('staff.qr');
         Route::post('qr/zip', [Staff\QrController::class, 'zip'])->name('staff.qr.zip');
 

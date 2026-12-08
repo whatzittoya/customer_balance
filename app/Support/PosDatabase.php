@@ -60,6 +60,28 @@ class PosDatabase
         }
     }
 
+    /**
+     * Delete a store's POS database. Never the app's own database.
+     */
+    public static function drop(string $name): void
+    {
+        if (!preg_match('/^[A-Za-z0-9_]{1,64}$/', $name)) {
+            throw new RuntimeException('Invalid database name.');
+        }
+        if (in_array(strtolower($name), ['information_schema', 'mysql', 'performance_schema', 'sys', strtolower((string) config('database.connections.mysql.database'))], true)) {
+            throw new RuntimeException("Database {$name} is not a store database.");
+        }
+        if (!self::exists($name)) {
+            return;
+        }
+        DB::purge('pos');
+        if (self::useCpanel()) {
+            self::uapi('delete_database', ['name' => $name]);
+        } else {
+            DB::statement('DROP DATABASE `' . $name . '`');
+        }
+    }
+
     public static function exists(string $name): bool
     {
         return DB::selectOne('SELECT 1 AS x FROM information_schema.schemata WHERE schema_name = ?', [$name]) !== null;

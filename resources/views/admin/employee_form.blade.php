@@ -7,12 +7,10 @@
 @endphp
 @extends('layouts.admin', ['title' => $isEdit ? 'Edit ' . $employee['name'] : 'New staff — ' . $store->name])
 @section('content')
+@include('admin.partials.client_tabs')
 <div class="toolbar">
-    <div>
-        <h1>{{ $isEdit ? 'Edit ' . $employee['name'] : 'New staff' }}</h1>
-        <div class="muted" style="font-size:13px;margin-top:4px;">{{ $store->name }} · saved to <code>{{ $store->db_name }}.tbl_employees</code></div>
-    </div>
-    <a class="btn" href="{{ route('admin.employees', $store->id) }}">Back</a>
+    <h2 style="margin:0;font-size:18px;">{{ $isEdit ? $employee['name'] : 'New staff' }}</h2>
+    <a class="btn" href="{{ route('admin.employees', $store->id) }}">Back to staff</a>
 </div>
 
 @if ($store->pos_sync && $isEdit)

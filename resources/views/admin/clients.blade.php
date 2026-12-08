@@ -31,7 +31,7 @@
                 <th>Users</th>
                 <th>Sync</th>
                 <th>Status</th>
-                <th class="num">Actions</th>
+                <th class="num"></th>
             </tr>
             </thead>
             <tbody>
@@ -61,15 +61,9 @@
                     </td>
                     <td>
                         @if ($cl->active)<span class="pill ok">Active</span>
-                        @else<span class="pill off">Disabled</span>@endif
+                        @else<span class="pill off">Inactive</span>@endif
                     </td>
-                    <td class="num">
-                        @if ($cl->pos_sync)
-                            <a class="btn btn-sm" href="{{ route('admin.clients.sync.zip', $cl->id) }}" title="Download the sync app for this store">Sync app</a>
-                        @endif
-                        <a class="btn btn-sm" href="{{ route('admin.employees', $cl->id) }}">Staff</a>
-                        <a class="btn btn-sm" href="{{ route('admin.clients.edit', $cl->id) }}">Edit</a>
-                    </td>
+                    <td class="num"><a class="btn btn-sm" href="{{ route('admin.clients.edit', $cl->id) }}">Manage</a></td>
                 </tr>
             @endforeach
             </tbody>

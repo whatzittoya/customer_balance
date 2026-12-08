@@ -1,20 +1,14 @@
 @php $granted = count($roles); @endphp
 @extends('layouts.admin', ['title' => $store->name . ' — Staff'])
 @section('content')
-<div class="toolbar">
-    <div>
-        <h1>{{ $store->name }} — Staff <span class="muted" style="font-size:14px;font-weight:400;">({{ count($employees) }})</span></h1>
-        <div class="muted" style="font-size:13px;margin-top:4px;">
-            From <code>{{ $store->db_name }}.tbl_employees</code> · {{ $granted }} with access ·
-            sign in at <a href="{{ $store->url('/login') }}" target="_blank" rel="noopener">/{{ $store->slug }}</a>
-        </div>
+@include('admin.partials.client_tabs')
+<div class="toolbar" style="margin-bottom:10px;">
+    <div class="muted" style="font-size:13px;">
+        {{ count($employees) }} staff from <code>{{ $store->db_name }}.tbl_employees</code> · {{ $granted }} with access
     </div>
-    <div style="display:flex;gap:8px;">
-        <a class="btn" href="{{ route('admin.clients') }}">Back</a>
-        @unless ($store->pos_sync)
-            <a class="btn btn-primary" href="{{ route('admin.employees.create', $store->id) }}">+ New staff</a>
-        @endunless
-    </div>
+    @unless ($store->pos_sync)
+        <a class="btn btn-primary" href="{{ route('admin.employees.create', $store->id) }}">+ New staff</a>
+    @endunless
 </div>
 
 @if ($store->pos_sync)

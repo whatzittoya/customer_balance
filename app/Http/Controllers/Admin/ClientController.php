@@ -57,17 +57,106 @@ class ClientController extends Controller
         $data['logo_path'] = $this->logo($request, $data['slug'], null);
         // Every store's data comes from its own POS through the sync app.
         $data['pos_sync'] = true;
+        $data['active'] = true;
         $client = Client::create($data);
         $client->rotateSyncKey();
 
-        return redirect()->route('admin.clients.edit', $client->id)->with('ok', 'Client "' . $client->name . '" created'
+        return redirect()->route('admin.clients.sync', $client->id)->with('ok', 'Client "' . $client->name . '" created'
             . ($newDb ? ' with a new database (' . $client->db_name . ')' : '')
             . '. Download the sync app below and install it on the store\'s POS computer.');
     }
 
     public function edit(Client $store)
     {
-        return view('admin.client_form', ['store' => $store, 'databases' => $this->databases()]);
+        return view('admin.client_form', [
+            'store' => $store, 'databases' => $this->databases(), 'sharedDb' => $this->dbShared($store),
+        ]);
+    }
+
+    /** The Sync tab: last sync, the sync app download and its key. */
+    public function sync(Client $store)
+    {
+        if (!$store->pos_sync) {
+            return redirect()->route('admin.clients.edit', $store->id);
+        }
+
+        return view('admin.client_sync', ['store' => $store]);
+    }
+
+    public function setActive(Request $request, Client $store)
+    {
+        $store->active = $request->boolean('active');
+        $store->save();
+
+        return redirect()->route('admin.clients.edit', $store->id)->with('ok', $store->active
+            ? $store->name . ' is active again.'
+            : $store->name . ' is inactive: staff sign-in, the customer app and QR links are off. Nothing was deleted.');
+    }
+
+    /** Delete a client and everything Point Member keeps for it; its POS database only when asked. */
+    public function destroy(Request $request, Client $store)
+    {
+        if (strtolower(trim((string) $request->input('confirm_slug'))) !== $store->slug) {
+            return redirect()->route('admin.clients.edit', $store->id)
+                ->withErrors(['confirm_slug' => 'Type the slug exactly as shown to confirm.']);
+        }
+        $dropDb = $request->boolean('drop_db') && !$this->dbShared($store);
+        $id = $store->id;
+        $name = $store->name;
+        $db = (string) $store->db_name;
+
+        $files = [[$store->logo_path, 'logos']];
+        foreach (DB::table('client_banners')->where('client_id', $id)->pluck('image_path') as $p) {
+            $files[] = [$p, 'banners'];
+        }
+        foreach (DB::table('vouchers')->where('client_id', $id)->pluck('image_path') as $p) {
+            $files[] = [$p, 'vouchers'];
+        }
+        foreach (DB::table('client_themes')->where('client_id', $id)->pluck('icon_path') as $p) {
+            $files[] = [$p, 'appicons'];
+        }
+
+        // Explicit, not only by foreign key: on databases first set up by the
+        // old app some of these tables have no cascading key.
+        DB::transaction(function () use ($store, $id) {
+            $vouchers = DB::table('vouchers')->where('client_id', $id)->pluck('id');
+            if ($vouchers->isNotEmpty()) {
+                DB::table('voucher_redemptions')->whereIn('voucher_id', $vouchers)->delete();
+                DB::table('voucher_targets')->whereIn('voucher_id', $vouchers)->delete();
+            }
+            foreach ([
+                'vouchers', 'client_banners', 'client_tiers', 'client_themes', 'client_announcements',
+                'customer_reads', 'customer_otps', 'customer_sessions', 'employee_pin_overrides', 'client_users',
+            ] as $table) {
+                DB::table($table)->where('client_id', $id)->delete();
+            }
+            $store->delete();
+        });
+
+        foreach ($files as [$path, $dir]) {
+            Images::delete($path, $dir);
+        }
+
+        $msg = 'Client "' . $name . '" deleted.';
+        if ($dropDb) {
+            try {
+                PosDatabase::drop($db);
+                $msg .= ' Database ' . $db . ' deleted too.';
+            } catch (Throwable $e) {
+                report($e);
+
+                return redirect()->route('admin.clients')->with('err', $msg . ' But database ' . $db . ' could not be deleted: ' . $e->getMessage());
+            }
+        } elseif ($db !== '') {
+            $msg .= ' Database ' . $db . ' was kept.';
+        }
+
+        return redirect()->route('admin.clients')->with('ok', $msg);
+    }
+
+    private function dbShared(Client $store): bool
+    {
+        return Client::where('db_name', $store->db_name)->where('id', '!=', $store->id)->exists();
     }
 
     public function update(Request $request, Client $store)
@@ -84,7 +173,7 @@ class ClientController extends Controller
             Images::delete($old, 'logos');
         }
 
-        return redirect()->route('admin.clients')->with('ok', 'Client "' . $store->name . '" saved.');
+        return redirect()->route('admin.clients.edit', $store->id)->with('ok', 'Client "' . $store->name . '" saved.');
     }
 
     /** @return array<string,mixed> */
@@ -116,7 +205,6 @@ class ClientController extends Controller
             'name'    => trim($data['name']),
             'slug'    => $data['slug'],
             'db_name' => $newDb ? null : $data['db_name'],
-            'active'  => $request->boolean('active'),
         ];
     }
 
@@ -142,7 +230,7 @@ class ClientController extends Controller
     {
         $store->rotateSyncKey();
 
-        return redirect()->route('admin.clients.edit', $store->id)
+        return redirect()->route('admin.clients.sync', $store->id)
             ->with('ok', 'New sync key made. The sync app installed at the store stops until you send them the new zip.');
     }
 

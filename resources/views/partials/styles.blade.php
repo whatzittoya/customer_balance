@@ -84,6 +84,14 @@
     .logo-thumb{width:40px;height:40px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:#fff;}
     .logo-ph{width:40px;height:40px;border-radius:8px;background:var(--grad);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;}
     code{background:#f1f0f8;padding:1px 6px;border-radius:5px;font-size:13px;}
+    /* a client's Manage pages */
+    .client-head{display:flex;align-items:center;gap:12px;}
+    .client-head .logo-thumb,.client-head .logo-ph{width:48px;height:48px;}
+    .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 18px;overflow-x:auto;}
+    .tabs a{padding:9px 16px;font-weight:600;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;}
+    .tabs a:hover{color:var(--ink);text-decoration:none;}
+    .tabs a.active{color:var(--accent);border-bottom-color:var(--accent);}
+    .danger-zone{border-color:var(--bad-bd);}
     /* confirm dialog (any form with data-confirm) */
     dialog.dlg{width:min(420px,calc(100vw - 32px));padding:0;border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 48px rgba(30,27,58,.22);color:var(--ink);background:var(--card);}
     dialog.dlg::backdrop{background:rgba(30,27,58,.42);}

@@ -2,14 +2,17 @@
     $isEdit = $store !== null;
     $logo = $isEdit ? $store->logoUrl() : null;
     $val = fn (string $k, $default = '') => old($k, $isEdit ? $store->{$k} : $default);
-    $active = old('_token') !== null ? old('active') : ($isEdit ? $store->active : true);
 @endphp
 @extends('layouts.admin', ['title' => $isEdit ? 'Edit ' . $store->name : 'New client'])
 @section('content')
-<div class="toolbar">
-    <h1>{{ $isEdit ? 'Edit client' : 'New client' }}</h1>
-    <a class="btn" href="{{ route('admin.clients') }}">Back</a>
-</div>
+@if ($isEdit)
+    @include('admin.partials.client_tabs')
+@else
+    <div class="toolbar">
+        <h1>New client</h1>
+        <a class="btn" href="{{ route('admin.clients') }}">Back</a>
+    </div>
+@endif
 
 <div class="card" style="max-width:720px;">
     <form method="post" action="{{ $isEdit ? route('admin.clients.update', $store->id) : route('admin.clients.store') }}" enctype="multipart/form-data">
@@ -62,57 +65,50 @@
         <div class="hint">PNG, JPG, GIF or WebP, up to 1 MB. Used in the QR codes, the customer app and its home-screen icon. A square logo on a transparent or white background works best.</div>
         @error('logo')<div class="error">{{ $message }}</div>@enderror
 
-        <label class="check" style="margin-top:16px;">
-            <input type="checkbox" name="active" value="1" @checked($active)>
-            Active — when off, the store's staff login, customer app and QR links show "not found"
-        </label>
-
         <div class="actions">
             <button type="submit" class="btn btn-primary">{{ $isEdit ? 'Save changes' : 'Create client' }}</button>
-            <a class="btn" href="{{ route('admin.clients') }}">Cancel</a>
+            @unless ($isEdit)<a class="btn" href="{{ route('admin.clients') }}">Cancel</a>@endunless
         </div>
     </form>
 </div>
 
-@if ($isEdit && $store->pos_sync)
-    @php
-        $st = $store->last_sync_status;
-        $pill = match ($st) { 'ok' => 'ok', 'error' => 'bad', 'running' => 'warn', default => 'off' };
-    @endphp
+@if ($isEdit)
     <div class="card" style="max-width:720px;">
-        <h2 style="margin:0 0 10px;font-size:17px;">Local POS sync</h2>
-        <p style="margin:0 0 12px;">
-            Last sync:
-            @if ($store->last_sync_at)
-                <strong>{{ $store->last_sync_at->diffForHumans() }}</strong>
-                <span class="muted">({{ $store->last_sync_at->format('j M Y H:i') }})</span>
-                <span class="pill {{ $pill }}">{{ $st === 'ok' ? 'OK' : ($st === 'error' ? 'Error' : ucfirst((string) $st)) }}</span>
-            @else
-                <span class="pill off">Never</span>
-            @endif
+        <h2 style="margin:0 0 6px;font-size:17px;">{{ $store->active ? 'Active' : 'Inactive' }}</h2>
+        <p class="hint" style="margin:0 0 12px;">
+            {{ $store->active
+                ? 'Staff can sign in, and customers can use the app and QR links.'
+                : 'Staff sign-in, the customer app and QR links show "not found". Nothing is deleted; activate to bring it all back.' }}
         </p>
-        @if ($store->last_sync_message)
-            <div class="{{ $st === 'error' ? 'note' : 'hint' }}" style="white-space:pre-wrap;">{{ $store->last_sync_message }}</div>
-        @endif
+        <form method="post" action="{{ route('admin.clients.active', $store->id) }}" class="inline"
+              @if ($store->active) data-confirm="{{ $store->name }}'s staff and customers lose access until you activate it again. Data is kept." data-confirm-title="Deactivate {{ $store->name }}?" data-confirm-ok="Deactivate" data-confirm-danger @endif>
+            @csrf
+            <input type="hidden" name="active" value="{{ $store->active ? '0' : '1' }}">
+            <button class="btn {{ $store->active ? 'btn-danger' : 'btn-primary' }}">{{ $store->active ? 'Deactivate' : 'Activate' }}</button>
+        </form>
+    </div>
 
-        <div class="actions" style="margin-top:12px;">
-            <a class="btn btn-primary" href="{{ route('admin.clients.sync.zip', $store->id) }}">Download sync app (.zip)</a>
-            <form method="post" action="{{ route('admin.clients.sync.key', $store->id) }}" class="inline"
-                  data-confirm="The sync app already installed at {{ $store->name }} stops working until you send them the new zip." data-confirm-title="Make a new key?" data-confirm-ok="Make new key" data-confirm-danger>
-                @csrf
-                <button class="btn btn-danger">Rotate key</button>
-            </form>
-        </div>
-
-        <ol class="hint" style="margin:14px 0 0;padding-left:18px;line-height:1.7;">
-            <li>On the store's POS computer, install XAMPP and start Apache.</li>
-            <li>Unzip into <code>C:\xampp\htdocs\</code> so you get <code>C:\xampp\htdocs\{{ \App\Support\SyncAgentZip::FOLDER }}</code>.</li>
-            <li>Open <code>http://localhost/{{ \App\Support\SyncAgentZip::FOLDER }}/</code> on that computer, enter the POS MySQL login and pick the POS database.</li>
-            <li>Install the scheduled task (button in the app, or right-click <code>install-task.bat</code> → Run as administrator), choose how often to sync and switch it on.</li>
-        </ol>
-        <p class="hint">The zip holds this store's key: send it to the store privately.</p>
+    <div class="card danger-zone" style="max-width:720px;">
+        <h2 style="margin:0 0 6px;font-size:17px;">Delete client</h2>
+        <p class="hint" style="margin:0 0 12px;">Removes {{ $store->name }} from Point Member: staff access, vouchers, tiers, banners, appearance, messages and customer sign-ins. Printed QR codes stop working. This can't be undone.</p>
+        <form method="post" action="{{ route('admin.clients.destroy', $store->id) }}" autocomplete="off"
+              data-confirm="{{ $store->name }} and everything Point Member keeps for it will be deleted. This can't be undone." data-confirm-title="Delete {{ $store->name }}?" data-confirm-ok="Delete" data-confirm-danger>
+            @csrf
+            <label class="check" style="margin:0 0 10px;">
+                <input type="checkbox" name="drop_db" value="1">
+                Also delete the database <code>{{ $store->db_name }}</code> (its customers, staff and points)
+            </label>
+            @if ($sharedDb ?? false)
+                <div class="hint" style="margin:-4px 0 10px;">Another client uses this database too, so it is kept either way.</div>
+            @endif
+            <label for="confirm_slug" style="margin-top:0;">Type <code>{{ $store->slug }}</code> to confirm</label>
+            <input id="confirm_slug" type="text" name="confirm_slug" required autocomplete="off" style="max-width:260px;" pattern="{{ preg_quote($store->slug, '/') }}">
+            @error('confirm_slug')<div class="error">{{ $message }}</div>@enderror
+            <div class="actions"><button class="btn btn-danger">Delete client</button></div>
+        </form>
     </div>
 @endif
+
 
 <script>
 (function () {

@@ -23,6 +23,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('clients', [Admin\ClientController::class, 'store'])->name('clients.store');
         Route::get('clients/{store}/edit', [Admin\ClientController::class, 'edit'])->whereNumber('store')->name('clients.edit');
         Route::post('clients/{store}', [Admin\ClientController::class, 'update'])->whereNumber('store')->name('clients.update');
+        Route::post('clients/{store}/active', [Admin\ClientController::class, 'setActive'])->whereNumber('store')->name('clients.active');
+        Route::post('clients/{store}/delete', [Admin\ClientController::class, 'destroy'])->whereNumber('store')->name('clients.destroy');
+        Route::get('clients/{store}/sync', [Admin\ClientController::class, 'sync'])->whereNumber('store')->name('clients.sync');
         Route::get('clients/{store}/sync-app.zip', [Admin\ClientController::class, 'syncAgent'])->whereNumber('store')->name('clients.sync.zip');
         Route::post('clients/{store}/sync-key', [Admin\ClientController::class, 'rotateSyncKey'])->whereNumber('store')->name('clients.sync.key');
 

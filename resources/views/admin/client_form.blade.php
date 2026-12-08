@@ -3,7 +3,6 @@
     $logo = $isEdit ? $store->logoUrl() : null;
     $val = fn (string $k, $default = '') => old($k, $isEdit ? $store->{$k} : $default);
     $active = old('_token') !== null ? old('active') : ($isEdit ? $store->active : true);
-    $posSync = old('_token') !== null ? old('pos_sync') : ($isEdit ? $store->pos_sync : false);
 @endphp
 @extends('layouts.admin', ['title' => $isEdit ? 'Edit ' . $store->name : 'New client'])
 @section('content')
@@ -47,16 +46,10 @@
         </div>
         @unless ($isEdit)
             <div id="dbNew" class="hint" style="margin-top:0;">
-                A database named <code>{{ $newDbPrefix }}<span id="dbPreview">{{ str_replace('-', '_', $val('slug')) ?: 'slug' }}</span></code> is created with empty customer, staff and point tables. Add the store's staff on the next page.
+                A database named <code>{{ $newDbPrefix }}<span id="dbPreview">{{ str_replace('-', '_', $val('slug')) ?: 'slug' }}</span></code> is created with empty customer, staff and point tables. The sync app on the store's POS computer fills it.
             </div>
         @endunless
         @error('db_name')<div class="error">{{ $message }}</div>@enderror
-
-        <label class="check" style="margin-top:12px;">
-            <input type="checkbox" name="pos_sync" value="1" @checked($posSync)>
-            Data comes from the store's own POS (sync app)
-        </label>
-        <div class="hint">For a store whose Quinos POS runs on its own computer. The Point Member Sync app installed there sends customers, staff and points to this database. Staff are then managed in the POS. Usually paired with "Create a new, empty database".</div>
 
         <label for="logo">Logo</label>
         @if ($logo)

@@ -28,7 +28,7 @@ Staff sign in with their POS name or code and PIN, but only with a grant from th
 
 ## Stores with their own POS computer (sync app)
 
-When a store's Quinos POS runs on its own PC instead of this server, tick **Data comes from the store's own POS** on the client (usually with **Create a new, empty database**). The client page then offers **Download sync app (.zip)**: a small PHP app (`resources/sync-agent/`) pre-set with this server's API address and the store's key.
+Every new client gets its data from the Quinos POS on the store's own PC (usually with **Create a new, empty database**). The client page offers **Download sync app (.zip)**: a small PHP app (`resources/sync-agent/`) pre-set with this server's API address and the store's key.
 
 * Install it on the POS computer under XAMPP (`C:\xampp\htdocs\pointmember-sync`), open `http://localhost/pointmember-sync/`, and enter the POS MySQL login and database. It opens only on that computer and has no login.
 * A Windows scheduled task runs `sync.php` every minute. The app's own settings decide whether that minute syncs: every N minutes, every N hours or daily at a set time. Sync can be switched on and off in the browser, and the browser shows a log.

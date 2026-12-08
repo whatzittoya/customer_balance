@@ -55,19 +55,14 @@ class ClientController extends Controller
         }
 
         $data['logo_path'] = $this->logo($request, $data['slug'], null);
+        // Every store's data comes from its own POS through the sync app.
+        $data['pos_sync'] = true;
         $client = Client::create($data);
+        $client->rotateSyncKey();
 
-        if ($client->pos_sync) {
-            $client->rotateSyncKey();
-
-            return redirect()->route('admin.clients.edit', $client->id)->with('ok', 'Client "' . $client->name . '" created'
-                . ($newDb ? ' with a new database (' . $client->db_name . ')' : '')
-                . '. Download the sync app below and install it on the store\'s POS computer.');
-        }
-
-        return redirect()->route('admin.employees', $client->id)->with('ok', $newDb
-            ? 'Client "' . $client->name . '" created with a new database (' . $client->db_name . '). Add their staff here.'
-            : 'Client "' . $client->name . '" created. Now give their staff access.');
+        return redirect()->route('admin.clients.edit', $client->id)->with('ok', 'Client "' . $client->name . '" created'
+            . ($newDb ? ' with a new database (' . $client->db_name . ')' : '')
+            . '. Download the sync app below and install it on the store\'s POS computer.');
     }
 
     public function edit(Client $store)
@@ -122,7 +117,6 @@ class ClientController extends Controller
             'slug'    => $data['slug'],
             'db_name' => $newDb ? null : $data['db_name'],
             'active'  => $request->boolean('active'),
-            'pos_sync' => $request->boolean('pos_sync'),
         ];
     }
 
@@ -130,7 +124,7 @@ class ClientController extends Controller
     public function syncAgent(Client $store)
     {
         if (!$store->pos_sync) {
-            return redirect()->route('admin.clients.edit', $store->id)->with('err', 'Switch on "Data comes from the store\'s own POS" first.');
+            return redirect()->route('admin.clients.edit', $store->id)->with('err', 'This store\'s data is kept on this server, so it has no sync app.');
         }
         try {
             $path = SyncAgentZip::build($store);

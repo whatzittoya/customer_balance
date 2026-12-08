@@ -100,8 +100,13 @@ class CustomerAuth
     public static function pending(Client $client): ?array
     {
         $p = session(self::pendingKey($client));
+        if (!is_array($p)) {
+            return null;
+        }
+        // A sign-in begun before codes were trimmed may still hold " ABC".
+        $p['code'] = trim((string) ($p['code'] ?? ''));
 
-        return is_array($p) ? $p : null;
+        return $p;
     }
 
     public static function forgetPending(Client $client): void
@@ -112,6 +117,7 @@ class CustomerAuth
     /** Seconds until another code may be requested (0 = now). */
     public static function resendWait(Client $client, string $code): int
     {
+        $code = trim($code);
         $last = DB::table('customer_otps')
             ->where('client_id', $client->id)->where('customer_code', $code)
             ->max('created_at');
@@ -125,6 +131,7 @@ class CustomerAuth
 
     private static function sendCode(Client $client, string $code, string $name, string $email, string $ip): ?string
     {
+        $code = trim($code);
         $cfg = (array) config('pointmember.otp');
 
         if (($wait = self::resendWait($client, $code)) > 0) {
@@ -211,6 +218,7 @@ class CustomerAuth
     /** Start a remember-me session for a member code and queue its cookie. */
     public static function login(Client $client, string $code, Request $request): void
     {
+        $code = trim($code);
         $token = bin2hex(random_bytes(32));
         $days  = (int) config('pointmember.customer_session_days');
         DB::table('customer_sessions')->insert([
@@ -281,6 +289,7 @@ class CustomerAuth
      */
     public static function activeCode(Client $client, string $code): ?object
     {
+        $code = trim($code);
         if ($code === '') {
             return null;
         }

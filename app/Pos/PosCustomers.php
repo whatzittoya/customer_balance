@@ -100,8 +100,8 @@ class PosCustomers
     }
 
     /**
-     * Customers matching what someone typed on the app's sign-in page: the
-     * member code first (exact, case-insensitive), then the full name.
+     * Customers matching what someone typed on the app's sign-in page: their
+     * member code or their e-mail address (both exact, case-insensitive).
      * Only active customers that have a member code can use the app.
      *
      * @return array<int,array<string,mixed>> at most a handful of rows
@@ -115,17 +115,16 @@ class PosCustomers
         $base = "SELECT id, name, code, email FROM tbl_customers
                  WHERE active = b'1' AND code IS NOT NULL AND code <> '' AND ";
 
-        $byCode = $this->rows($base . 'LOWER(TRIM(code)) = LOWER(?) ORDER BY id LIMIT 5', [$id]);
-        if ($byCode !== []) {
-            // A shared code is one member for the app (the oldest row).
-            return [$byCode[0]];
+        if (str_contains($id, '@')) {
+            $byEmail = $this->rows($base . 'LOWER(TRIM(email)) = LOWER(?) ORDER BY id LIMIT 5', [$id]);
+            // Several rows with the same e-mail but the same code are still one member.
+            $codes = array_unique(array_map(fn ($r) => strtolower(trim((string) $r['code'])), $byEmail));
+
+            return count($codes) <= 1 ? array_slice($byEmail, 0, 1) : $byEmail;
         }
 
-        $byName = $this->rows($base . 'LOWER(TRIM(name)) = LOWER(?) ORDER BY id LIMIT 5', [$id]);
-        // Several rows with the same name but the same code are still one member.
-        $codes = array_unique(array_map(fn ($r) => (string) $r['code'], $byName));
-
-        return count($codes) <= 1 ? array_slice($byName, 0, 1) : $byName;
+        // A shared code is one member for the app (the oldest row).
+        return array_slice($this->rows($base . 'LOWER(TRIM(code)) = LOWER(?) ORDER BY id LIMIT 5', [$id]), 0, 1);
     }
 
     /** Set (or clear, with '') a customer's e-mail address in the POS. */

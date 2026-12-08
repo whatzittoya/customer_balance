@@ -54,14 +54,14 @@ class CustomerAuth
     {
         $identifier = trim($identifier);
         if ($identifier === '') {
-            return 'Enter your member code or your name.';
+            return 'Enter your member code or your e-mail address.';
         }
         $matches = (new PosCustomers())->findForLogin($identifier);
         if ($matches === []) {
-            return "We couldn't find a member with that code or name. Check it, or ask our staff for your member code.";
+            return "We couldn't find a member with that code or e-mail. Check it, or ask our staff for your member code.";
         }
         if (count($matches) > 1) {
-            return 'More than one member has that name. Please sign in with your member code instead.';
+            return 'More than one member uses that e-mail address. Please sign in with your member code instead.';
         }
         $customer = $matches[0];
         $email = trim((string) $customer['email']);

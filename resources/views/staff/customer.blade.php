@@ -141,7 +141,7 @@
                     <label style="margin-top:0;">E-mail for sign-in codes</label>
                     <input type="email" name="email" value="{{ old('email', $customer['email']) }}" placeholder="name@example.com">
                     @error('email')<div class="error">{{ $message }}</div>@enderror
-                    <div class="hint">Members sign in with their code <code>{{ $code }}</code> or name, then a 6-digit code sent here (also shown on this page while it is valid). Saved in the POS.</div>
+                    <div class="hint">Members sign in with their code <code>{{ $code }}</code> or this e-mail, then a 6-digit code sent here (also shown on this page while it is valid). Saved in the POS.</div>
                     <div class="actions" style="margin-top:10px;"><button class="btn btn-primary btn-sm">Save e-mail</button></div>
                 </form>
             @endif

@@ -7,7 +7,7 @@ use App\Support\CustomerAuth;
 use App\Support\Store;
 use Illuminate\Http\Request;
 
-/** Member code or name -> 6-digit code by e-mail -> signed in for 90 days. */
+/** Member code or e-mail -> 6-digit code by e-mail -> signed in for 90 days. */
 class AuthController extends Controller
 {
     public function show(Request $request)

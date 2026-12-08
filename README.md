@@ -14,7 +14,7 @@ One install serves many stores:
 | Super admin | `/admin` | Stores (name, slug, logo, POS database) and their staff in `tbl_employees`, including app access: none, cashier or admin. |
 | Cashier | `/{slug}` | Customer list and balances, history, set a customer's e-mail, member QR codes (one or a zip), redeem vouchers. |
 | Store admin | `/{slug}` | All of the above, plus vouchers, tiers, appearance (colours, banners, app icon), announcements and messages to one customer. |
-| Customer | `/{slug}/app` | Installable web app: sign in with member code or name plus a 6-digit code by e-mail, then balance, member QR, vouchers, tier progress, notifications and history. |
+| Customer | `/{slug}/app` | Installable web app: sign in with member code or e-mail plus a 6-digit code by e-mail, then balance, member QR, vouchers, tier progress, notifications and history. |
 
 Staff sign in with their POS name or code and PIN, but only with a grant from the super admin. Access is re-checked on every request.
 

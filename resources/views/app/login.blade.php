@@ -8,8 +8,8 @@
     @include('app._flash')
     <form method="post" action="{{ route('app.login') }}">
         @csrf
-        <label class="field"><span>Member code or name</span>
-            <input type="text" name="identifier" value="{{ $identifier }}" required autocomplete="username" autocapitalize="characters" {{ $identifier === '' ? 'autofocus' : '' }} placeholder="e.g. M00123">
+        <label class="field"><span>Member code or e-mail</span>
+            <input type="text" name="identifier" value="{{ $identifier }}" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" {{ $identifier === '' ? 'autofocus' : '' }} placeholder="e.g. M00123 or you@mail.com">
         </label>
         <button class="btn" type="submit">@include('app._icon', ['n' => 'mail', 'size' => 20]) Send me a code</button>
     </form>

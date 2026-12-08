@@ -61,15 +61,43 @@ final class Task
         return 'schtasks /Delete /TN "' . PMS_TASK . '" /F';
     }
 
-    /** @return array{installed:bool,details:string} */
+    /** The task started sync.php within this many seconds: it is running. */
+    public const ALIVE = 180;
+
+    /** Called by sync.php each time the task starts it, due or not. */
+    public static function heartbeat(): void
+    {
+        @file_put_contents(PMS_DATA . DIRECTORY_SEPARATOR . 'heartbeat.txt', (string) time());
+    }
+
+    public static function lastHeartbeat(): ?int
+    {
+        $file = PMS_DATA . DIRECTORY_SEPARATOR . 'heartbeat.txt';
+        $ts = is_file($file) ? (int) trim((string) @file_get_contents($file)) : 0;
+
+        return $ts > 0 ? $ts : null;
+    }
+
+    /**
+     * Whether the task exists. Windows hides a task made by an administrator
+     * (install-task.bat) from Apache when Apache isn't running as one, so the
+     * heartbeat sync.php leaves each minute counts as proof too.
+     *
+     * @return array{installed:bool,visible:bool,alive:bool,last_start:?int,details:string}
+     */
     public static function query(): array
     {
+        $beat = self::lastHeartbeat();
+        $alive = $beat !== null && time() - $beat <= self::ALIVE;
         if (!self::isWindows()) {
-            return ['installed' => false, 'details' => 'Not Windows: run "php sync.php" from cron every minute instead.'];
+            return ['installed' => $alive, 'visible' => false, 'alive' => $alive, 'last_start' => $beat,
+                'details' => 'Not Windows: run "php sync.php" from cron every minute instead.'];
         }
-        [$code, $out] = self::exec('schtasks /Query /TN "' . PMS_TASK . '" /FO LIST');
+        [$code, $out] = self::exec('schtasks /Query /TN "' . PMS_TASK . '" /FO LIST /V');
+        $visible = $code === 0;
 
-        return ['installed' => $code === 0, 'details' => $code === 0 ? $out : ''];
+        return ['installed' => $visible || $alive, 'visible' => $visible, 'alive' => $alive, 'last_start' => $beat,
+            'details' => $visible ? $out : ''];
     }
 
     /** @return array{ok:bool,output:string} */

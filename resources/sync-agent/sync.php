@@ -9,12 +9,15 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 require __DIR__ . '/lib/bootstrap.php';
+$force = in_array('--force', $argv, true);
+if (!$force) {
+    Task::heartbeat(); // lets the browser see that the scheduled task runs
+}
 
 if (!Config::isConfigured()) {
     fwrite(STDERR, "Not set up yet: open http://localhost/" . basename(__DIR__) . "/ in a browser first.\n");
     exit(1);
 }
-$force = in_array('--force', $argv, true);
 $result = Runner::run($force, $force ? 'command line' : 'schedule');
 if ($force && $result === Runner::BUSY) {
     fwrite(STDERR, "A sync is already running.\n");

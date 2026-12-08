@@ -191,7 +191,15 @@ page_head('Dashboard', $running);
         <p><?= e($task['details']) ?></p>
     <?php else: ?>
         <p>Task <code><?= e(PMS_TASK) ?></code>:
-            <?= $task['installed'] ? '<span class="pill ok">Installed</span>' : '<span class="pill bad">Not installed</span>' ?></p>
+            <?php if ($task['alive']): ?><span class="pill ok">Running</span>
+            <?php elseif ($task['visible']): ?><span class="pill warn">Installed, not starting</span>
+            <?php else: ?><span class="pill bad">Not installed</span><?php endif; ?>
+            <span class="muted">· last started by Windows <?= e(ago($task['last_start'])) ?></span></p>
+        <?php if ($task['visible'] && !$task['alive']): ?>
+            <div class="flash err">Windows has the task, but it hasn't started the sync app in the last few minutes. In Task Scheduler, check its "Last Run Result" and that the php.exe path in it exists: <code><?= e(Task::phpPath()) ?></code></div>
+        <?php elseif (!$task['installed']): ?>
+            <p class="hint">Just installed it? Give it a minute and reload this page.</p>
+        <?php endif; ?>
         <p class="hint">It starts the sync app every minute; the settings above decide whether that minute syncs. It runs as SYSTEM, so it keeps working when nobody is signed in to Windows.</p>
         <div class="actions" style="margin-top:6px;">
             <?php if (!$task['installed']): ?>
@@ -201,9 +209,9 @@ page_head('Dashboard', $running);
                     <?= csrf_field() ?><input type="hidden" name="action" value="task_remove"><button class="btn btn-danger">Remove task</button></form>
             <?php endif; ?>
         </div>
-        <p class="hint">If Windows refuses: right-click <code>install-task.bat</code> in <code><?= e(PMS_ROOT) ?></code> → Run as administrator, or run this in an administrator Command Prompt:</p>
+        <p class="hint">If Windows refuses: right-click <code>install-task.bat</code> (or <code>uninstall-task.bat</code>) in <code><?= e(PMS_ROOT) ?></code> → Run as administrator, or run this in an administrator Command Prompt:</p>
         <pre><?= e(Task::createCommand()) ?></pre>
-        <?php if ($task['installed'] && $task['details'] !== ''): ?>
+        <?php if ($task['details'] !== ''): ?>
             <details style="margin-top:10px;"><summary class="hint">Task details from Windows</summary><pre><?= e($task['details']) ?></pre></details>
         <?php endif; ?>
     <?php endif; ?>

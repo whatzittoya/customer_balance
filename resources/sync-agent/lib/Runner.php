@@ -11,8 +11,11 @@ final class Runner
     public const OK = 'ok';
     public const ERROR = 'error';
 
+    /** A "Run now" asked for in the browser counts as running this long, until its process takes the lock. */
+    private const REQUEST_TTL = 60;
+
     /** @return string one of the constants above */
-    public static function run(bool $force, string $trigger): string
+    public static function run(bool $force, string $trigger, bool $resync = false): string
     {
         $lock = @fopen(PMS_DATA . '/sync.lock', 'c');
         if ($lock === false) {
@@ -22,11 +25,21 @@ final class Runner
         }
         if (!flock($lock, LOCK_EX | LOCK_NB)) {
             fclose($lock);
+            if ($force) {
+                self::clearRequest();
+            }
 
             return self::BUSY;
         }
 
         try {
+            if ($force) {
+                self::clearRequest(); // the lock now shows it is running
+            }
+            if ($resync) {
+                Syncer::forgetState();
+                Log::info('Full resync: every row is sent again.');
+            }
             $status = self::status();
             if (!$force) {
                 $last = isset($status['last_attempt_at']) ? (int) $status['last_attempt_at'] : null;
@@ -39,6 +52,46 @@ final class Runner
             flock($lock, LOCK_UN);
             fclose($lock);
         }
+    }
+
+    /**
+     * Start a sync in the background (for the browser's Run now), so the page
+     * returns at once. False when this PC can't start one: run it inline then.
+     */
+    public static function startInBackground(bool $resync): bool
+    {
+        $php = Task::phpPath();
+        if (!is_file($php) || !function_exists('popen')) {
+            return false;
+        }
+        Config::writeJson('run-request.json', ['at' => time(), 'resync' => $resync]);
+        $args = '"' . Task::script() . '" --force' . ($resync ? ' --resync' : '') . ' --browser';
+        if (Task::isWindows()) {
+            $h = @popen('start "" /B "' . $php . '" ' . $args . ' >NUL 2>&1', 'r');
+        } else {
+            $h = @popen(escapeshellarg($php) . ' ' . $args . ' >/dev/null 2>&1 &', 'r');
+        }
+        if ($h === false) {
+            self::clearRequest();
+
+            return false;
+        }
+        pclose($h);
+
+        return true;
+    }
+
+    /** A background run was asked for and hasn't started yet. */
+    public static function isRequested(): bool
+    {
+        $r = Config::readJson('run-request.json');
+
+        return isset($r['at']) && time() - (int) $r['at'] <= self::REQUEST_TTL;
+    }
+
+    private static function clearRequest(): void
+    {
+        @unlink(PMS_DATA . '/run-request.json');
     }
 
     /** Is a sync going on right now (in this or another process)? */

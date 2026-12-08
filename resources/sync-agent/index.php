@@ -7,6 +7,19 @@ if (!Config::isConfigured()) {
     redirect('setup.php');
 }
 
+// Polled by the page while a sync runs.
+if (isset($_GET['poll'])) {
+    $st = Runner::status();
+    $dates = Log::dates();
+    header('Content-Type: application/json');
+    header('Cache-Control: no-store');
+    echo json_encode([
+        'running' => Runner::isRunning() || Runner::isRequested(),
+        'log'     => Log::tail($dates[0] ?? date('Y-m-d')),
+    ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = (string) ($_POST['action'] ?? '');
@@ -40,22 +53,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($action === 'run' || $action === 'resync') {
-        @set_time_limit(0);
-        ignore_user_abort(true);
-        session_write_close(); // other tabs keep working while this runs
-        if ($action === 'resync') {
-            Syncer::forgetState();
-            Log::info('Full resync asked for in the browser: every row is sent again.');
-        }
-        $result = Runner::run(true, $action === 'resync' ? 'full resync' : 'run now');
-        session_start();
-        $status = Runner::status();
-        if ($result === Runner::BUSY) {
+        $resync = $action === 'resync';
+        if (Runner::isRunning() || Runner::isRequested()) {
             flash('err', 'A sync is already running. Wait for it to finish.');
-        } elseif ($result === Runner::OK) {
-            flash('ok', (string) ($status['last_message'] ?? 'Done.'));
+        } elseif (Runner::startInBackground($resync)) {
+            redirect('index.php?watch=' . time());
         } else {
-            flash('err', 'Sync failed: ' . ($status['last_message'] ?? 'see the log.'));
+            // This PC can't start a background process: run it here and wait.
+            @set_time_limit(0);
+            ignore_user_abort(true);
+            session_write_close();
+            $result = Runner::run(true, $resync ? 'full resync' : 'run now', $resync);
+            session_start();
+            redirect('index.php?done=' . ($result === Runner::BUSY ? 'busy' : '1'));
         }
     }
 
@@ -86,7 +96,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $status = Runner::status();
-$running = Runner::isRunning();
+$running = Runner::isRunning() || Runner::isRequested();
+// Back from a Run now that has finished: say how it went.
+if (isset($_GET['done']) && !$running) {
+    if ($_GET['done'] === 'busy') {
+        flash('err', 'A sync is already running. Wait for it to finish.');
+    } elseif (($status['last_result'] ?? '') === Runner::OK) {
+        flash('ok', 'Done. ' . ($status['last_message'] ?? ''));
+    } elseif (($status['last_result'] ?? '') === Runner::ERROR) {
+        flash('err', 'Sync failed: ' . ($status['last_message'] ?? 'see the log.'));
+    }
+}
 $enabled = (bool) Config::get('enabled', false);
 $schedule = Schedule::get();
 $lastAttempt = isset($status['last_attempt_at']) ? (int) $status['last_attempt_at'] : null;
@@ -116,7 +136,7 @@ function ago(?int $ts): string
     return floor($d / 86400) . ' days ago';
 }
 
-page_head('Dashboard', $running);
+page_head('Dashboard');
 ?>
 <h1>Dashboard</h1>
 
@@ -129,7 +149,7 @@ page_head('Dashboard', $running);
     <div class="stat">
         <div class="k">Last sync</div>
         <div class="v">
-            <?php if ($running): ?><span class="pill warn">Running…</span>
+            <?php if ($running): ?><span class="pill warn" id="runningPill">Running…</span>
             <?php elseif (($status['last_result'] ?? '') === 'ok'): ?><span class="pill ok">OK</span>
             <?php elseif (($status['last_result'] ?? '') === 'error'): ?><span class="pill bad">Failed</span>
             <?php else: ?><span class="pill off">Never</span><?php endif; ?>
@@ -160,10 +180,10 @@ page_head('Dashboard', $running);
         <input type="hidden" name="enabled" value="<?= $enabled ? '' : '1' ?>">
         <button class="btn <?= $enabled ? '' : 'btn-primary' ?>"><?= $enabled ? 'Switch off' : 'Switch on' ?></button>
     </form>
-    <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="run"><button class="btn">Run now</button></form>
+    <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="run"><button class="btn js-run" <?= $running ? 'disabled' : '' ?>><?= $running ? 'Running…' : 'Run now' ?></button></form>
     <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="test"><button class="btn">Test connection</button></form>
     <form method="post" class="inline" data-confirm="Send every customer, staff member and point transaction again? Nothing is duplicated; it only takes longer.">
-        <?= csrf_field() ?><input type="hidden" name="action" value="resync"><button class="btn btn-danger">Full resync</button>
+        <?= csrf_field() ?><input type="hidden" name="action" value="resync"><button class="btn btn-danger js-run" <?= $running ? 'disabled' : '' ?>>Full resync</button>
     </form>
     <p class="hint">Only new or changed rows are sent. Point Member saves each row under its POS id, so nothing is ever duplicated. Use Full resync if Point Member's copy was reset.</p>
 </div>
@@ -237,5 +257,25 @@ page_head('Dashboard', $running);
         <script>var l = document.getElementById('log'); l.scrollTop = l.scrollHeight;</script>
     <?php endif; ?>
 </div>
+<?php if ($running): ?>
+<script>
+(function () {
+    var log = document.getElementById('log');
+    function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function poll() {
+        fetch('index.php?poll=1', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (d) {
+            if (log && d.log) {
+                log.innerHTML = d.log.map(function (l) {
+                    return l.indexOf(' ERROR ') !== -1 ? '<span class="err">' + esc(l) + '</span>' : esc(l);
+                }).join('\n');
+                log.scrollTop = log.scrollHeight;
+            }
+            if (d.running) { setTimeout(poll, 2000); } else { location.replace('index.php?done=1'); }
+        }).catch(function () { setTimeout(poll, 4000); });
+    }
+    setTimeout(poll, 1500);
+})();
+</script>
+<?php endif; ?>
 <?php
 page_foot();

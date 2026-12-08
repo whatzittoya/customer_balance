@@ -48,7 +48,8 @@ class QrService
             return null;
         }
 
-        return hash_equals($this->signature($clientId . '|' . $code), $parts[1]) ? $code : null;
+        // Signed as printed (older codes may carry the POS's spaces); used trimmed.
+        return hash_equals($this->signature($clientId . '|' . $code), $parts[1]) ? trim($code) : null;
     }
 
     public function voucherToken(int $clientId, int $voucherId, string $code): string
@@ -73,7 +74,7 @@ class QrService
             return null;
         }
 
-        return ['voucher_id' => (int) $m[1], 'code' => $m[2]];
+        return ['voucher_id' => (int) $m[1], 'code' => trim($m[2])];
     }
 
     /**

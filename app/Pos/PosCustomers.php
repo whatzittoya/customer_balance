@@ -93,9 +93,9 @@ class PosCustomers
 
         return $this->row(
             "SELECT id, name, code, phone1, email, COALESCE(balance, 0) AS balance
-             FROM tbl_customers WHERE code = ? AND active = b'1'
+             FROM tbl_customers WHERE TRIM(code) = ? AND active = b'1'
              ORDER BY id LIMIT 1",
-            [$code]
+            [trim($code)]
         );
     }
 
@@ -142,9 +142,9 @@ class PosCustomers
     {
         $out = [];
         foreach ($this->rows(
-            "SELECT code, COUNT(*) AS n FROM tbl_customers
-             WHERE active = b'1' AND code IS NOT NULL AND code <> ''
-             GROUP BY code HAVING n > 1"
+            "SELECT TRIM(code) AS code, COUNT(*) AS n FROM tbl_customers
+             WHERE active = b'1' AND code IS NOT NULL AND TRIM(code) <> ''
+             GROUP BY TRIM(code) HAVING n > 1"
         ) as $r) {
             $out[(string) $r['code']] = (int) $r['n'];
         }
@@ -170,7 +170,7 @@ class PosCustomers
     /** @return array<int,array<string,mixed>> */
     private function rows(string $sql, array $params = []): array
     {
-        return array_map(static fn ($r) => (array) $r, $this->db->select($sql, $params));
+        return array_map(static fn ($r) => self::clean((array) $r), $this->db->select($sql, $params));
     }
 
     /** @return array<string,mixed>|null */
@@ -178,6 +178,23 @@ class PosCustomers
     {
         $r = $this->db->selectOne($sql, $params);
 
-        return $r === null ? null : (array) $r;
+        return $r === null ? null : self::clean((array) $r);
+    }
+
+    /**
+     * The POS sometimes keeps a member code with spaces around it (" ABC").
+     * Point Member always uses the trimmed code, so the app, staff pages,
+     * vouchers and messages agree on who the member is.
+     *
+     * @param array<string,mixed> $r
+     * @return array<string,mixed>
+     */
+    private static function clean(array $r): array
+    {
+        if (isset($r['code']) && is_string($r['code'])) {
+            $r['code'] = trim($r['code']);
+        }
+
+        return $r;
     }
 }

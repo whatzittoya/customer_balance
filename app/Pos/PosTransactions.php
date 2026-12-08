@@ -26,19 +26,19 @@ class PosTransactions
             return [];
         }
         $sql = 'SELECT id, date, remark, amount, paymentMethod, paymentRemark, outlet, employeeName, station
-                FROM tbl_point_transactions WHERE customerCode = ? ORDER BY date DESC, id DESC';
+                FROM tbl_point_transactions WHERE TRIM(customerCode) = ? ORDER BY date DESC, id DESC';
         if ($limit !== null) {
             $sql .= ' LIMIT ' . max(1, $limit);
         }
 
-        return array_map(static fn ($r) => (array) $r, $this->db->select($sql, [$code]));
+        return array_map(static fn ($r) => (array) $r, $this->db->select($sql, [trim($code)]));
     }
 
     public function countForCode(string $code): int
     {
         return $code === '' ? 0 : (int) $this->db->selectOne(
-            'SELECT COUNT(*) AS n FROM tbl_point_transactions WHERE customerCode = ?',
-            [$code]
+            'SELECT COUNT(*) AS n FROM tbl_point_transactions WHERE TRIM(customerCode) = ?',
+            [trim($code)]
         )->n;
     }
 
@@ -49,8 +49,8 @@ class PosTransactions
             return 0.0;
         }
         $sql = "SELECT COALESCE(-SUM(amount), 0) AS s FROM tbl_point_transactions
-                WHERE customerCode = ? AND UPPER(TRIM(remark)) = 'CONSUME'";
-        $params = [$code];
+                WHERE TRIM(customerCode) = ? AND UPPER(TRIM(remark)) = 'CONSUME'";
+        $params = [trim($code)];
         if ($since !== null) {
             $sql .= ' AND date >= ?';
             $params[] = $since->toDateTimeString();

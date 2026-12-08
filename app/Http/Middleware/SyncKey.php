@@ -28,8 +28,12 @@ class SyncKey
         } catch (Throwable) {
             $secret = ''; // APP_KEY changed: the stored key can't be read
         }
+        $fix = " Download this store's sync app (.zip) again from Point Member and copy its data\\preset.php over the old one.";
+        if ($client === null) {
+            return self::deny("This key is for store #{$m[1]}, which no longer exists in Point Member (it was deleted)." . $fix);
+        }
         if ($secret === '' || !hash_equals($secret, $m[2])) {
-            return self::deny('This key is not valid. Download the sync app again from Point Member.');
+            return self::deny("This key is not valid any more for {$client->name} (store #{$client->id}): it was replaced." . $fix);
         }
 
         try {

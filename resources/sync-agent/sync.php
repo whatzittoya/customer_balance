@@ -1,0 +1,22 @@
+<?php
+/*
+ * Started every minute by the Windows scheduled task "PointMember Sync":
+ *     php.exe sync.php           sync if switched on and due
+ *     php.exe sync.php --force   sync now, whatever the schedule
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require __DIR__ . '/lib/bootstrap.php';
+
+if (!Config::isConfigured()) {
+    fwrite(STDERR, "Not set up yet: open http://localhost/" . basename(__DIR__) . "/ in a browser first.\n");
+    exit(1);
+}
+$force = in_array('--force', $argv, true);
+$result = Runner::run($force, $force ? 'command line' : 'schedule');
+if ($force && $result === Runner::BUSY) {
+    fwrite(STDERR, "A sync is already running.\n");
+}
+exit($result === Runner::ERROR ? 1 : 0);

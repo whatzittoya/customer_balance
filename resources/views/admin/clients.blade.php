@@ -29,6 +29,7 @@
                 <th>Customer app</th>
                 <th>Database</th>
                 <th>Users</th>
+                <th>Sync</th>
                 <th>Status</th>
                 <th class="num">Actions</th>
             </tr>
@@ -47,10 +48,25 @@
                     <td><code>{{ $cl->db_name }}</code></td>
                     <td>{{ $cl->users_count }}</td>
                     <td>
+                        @if (!$cl->pos_sync)
+                            <span class="muted">—</span>
+                        @elseif (!$cl->last_sync_at)
+                            <span class="pill off">Never</span>
+                        @else
+                            <span class="pill {{ $cl->last_sync_status === 'error' ? 'bad' : ($cl->last_sync_at->lt(now()->subDay()) ? 'warn' : 'ok') }}"
+                                  title="{{ $cl->last_sync_at->format('j M Y H:i') }}{{ $cl->last_sync_message ? ' — ' . $cl->last_sync_message : '' }}">
+                                {{ $cl->last_sync_status === 'error' ? 'Error · ' : '' }}{{ $cl->last_sync_at->diffForHumans(null, true) }}
+                            </span>
+                        @endif
+                    </td>
+                    <td>
                         @if ($cl->active)<span class="pill ok">Active</span>
                         @else<span class="pill off">Disabled</span>@endif
                     </td>
                     <td class="num">
+                        @if ($cl->pos_sync)
+                            <a class="btn btn-sm" href="{{ route('admin.clients.sync.zip', $cl->id) }}" title="Download the sync app for this store">Sync app</a>
+                        @endif
                         <a class="btn btn-sm" href="{{ route('admin.employees', $cl->id) }}">Staff</a>
                         <a class="btn btn-sm" href="{{ route('admin.clients.edit', $cl->id) }}">Edit</a>
                     </td>

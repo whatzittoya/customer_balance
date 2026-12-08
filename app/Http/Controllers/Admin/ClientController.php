@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Support\Images;
 use App\Support\PosDatabase;
+use App\Support\SyncAgentZip;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -56,6 +57,14 @@ class ClientController extends Controller
         $data['logo_path'] = $this->logo($request, $data['slug'], null);
         $client = Client::create($data);
 
+        if ($client->pos_sync) {
+            $client->rotateSyncKey();
+
+            return redirect()->route('admin.clients.edit', $client->id)->with('ok', 'Client "' . $client->name . '" created'
+                . ($newDb ? ' with a new database (' . $client->db_name . ')' : '')
+                . '. Download the sync app below and install it on the store\'s POS computer.');
+        }
+
         return redirect()->route('admin.employees', $client->id)->with('ok', $newDb
             ? 'Client "' . $client->name . '" created with a new database (' . $client->db_name . '). Add their staff here.'
             : 'Client "' . $client->name . '" created. Now give their staff access.');
@@ -73,6 +82,9 @@ class ClientController extends Controller
         $data['logo_path'] = $request->boolean('remove_logo') ? null : $old;
         $data['logo_path'] = $this->logo($request, $data['slug'], $data['logo_path']);
         $store->update($data);
+        if ($store->pos_sync && (string) $store->getRawOriginal('sync_key') === '') {
+            $store->rotateSyncKey();
+        }
         if ($old !== $store->logo_path) {
             Images::delete($old, 'logos');
         }
@@ -110,7 +122,34 @@ class ClientController extends Controller
             'slug'    => $data['slug'],
             'db_name' => $newDb ? null : $data['db_name'],
             'active'  => $request->boolean('active'),
+            'pos_sync' => $request->boolean('pos_sync'),
         ];
+    }
+
+    /** The Point Member Sync app for this store, pre-set with our address and its key. */
+    public function syncAgent(Client $store)
+    {
+        if (!$store->pos_sync) {
+            return redirect()->route('admin.clients.edit', $store->id)->with('err', 'Switch on "Data comes from the store\'s own POS" first.');
+        }
+        try {
+            $path = SyncAgentZip::build($store);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('err', $e->getMessage());
+        }
+
+        return response()->download($path, SyncAgentZip::filename($store), ['Content-Type' => 'application/zip'])
+            ->deleteFileAfterSend();
+    }
+
+    public function rotateSyncKey(Client $store)
+    {
+        $store->rotateSyncKey();
+
+        return redirect()->route('admin.clients.edit', $store->id)
+            ->with('ok', 'New sync key made. The sync app installed at the store stops until you send them the new zip.');
     }
 
     private function logo(Request $request, string $slug, ?string $current): ?string

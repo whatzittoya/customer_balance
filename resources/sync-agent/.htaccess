@@ -1,0 +1,12 @@
+# Point Member Sync holds the POS database login and the store's key, and has
+# no login of its own: only this computer may open it.
+<IfModule mod_authz_core.c>
+    Require local
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order deny,allow
+    Deny from all
+    Allow from 127.0.0.1 ::1
+</IfModule>
+Options -Indexes
+DirectoryIndex index.php

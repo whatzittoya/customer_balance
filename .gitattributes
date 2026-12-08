@@ -9,3 +9,7 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Windows files in the sync app keep CRLF
+*.bat text eol=crlf
+resources/sync-agent/README.txt text eol=crlf

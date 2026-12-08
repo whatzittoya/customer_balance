@@ -5,13 +5,20 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\ClientUser;
+use App\Models\EmployeePinOverride;
 use App\Pos\PosEmployees;
 use App\Support\Store;
 use Illuminate\Http\Request;
 
-/** Super admin: a store's staff (its own POS tbl_employees) and their app access. */
+/**
+ * Super admin: a store's staff (its own POS tbl_employees) and their app access.
+ * For a store whose POS syncs from its own PC, staff are managed in the POS:
+ * here only their access and a PIN reset can change.
+ */
 class EmployeeController extends Controller
 {
+    private const SYNCED = 'This store\'s staff come from its own POS. Add or edit them there; here you can set access and reset a PIN.';
+
     private function employees(Client $store): PosEmployees
     {
         Store::connect((string) $store->db_name);
@@ -30,6 +37,10 @@ class EmployeeController extends Controller
 
     public function create(Client $store)
     {
+        if ($store->pos_sync) {
+            return redirect()->route('admin.employees', $store->id)->with('err', self::SYNCED);
+        }
+
         return view('admin.employee_form', [
             'store' => $store, 'employee' => null,
             'data'  => ['active' => true, 'access' => 'cashier'],
@@ -38,6 +49,9 @@ class EmployeeController extends Controller
 
     public function store(Request $request, Client $store)
     {
+        if ($store->pos_sync) {
+            return redirect()->route('admin.employees', $store->id)->with('err', self::SYNCED);
+        }
         $employees = $this->employees($store);
         [$d, $errors] = $this->read($request, $employees, null, null);
         if ($errors !== []) {
@@ -68,6 +82,13 @@ class EmployeeController extends Controller
     {
         $employees = $this->employees($store);
         $emp = $employees->find($employee) ?? abort(404);
+        if ($store->pos_sync) {
+            // Details come from the POS; only access is ours.
+            $access = (string) $request->input('access', '');
+            ClientUser::setRole($store->id, (int) $emp['id'], in_array($access, ClientUser::ROLES, true) ? $access : null);
+
+            return redirect()->route('admin.employees', $store->id)->with('ok', $emp['name'] . ' saved.');
+        }
         [$d, $errors] = $this->read($request, $employees, (int) $emp['id'], $emp);
         if ($errors !== []) {
             return back()->withErrors($errors)->withInput();
@@ -90,6 +111,27 @@ class EmployeeController extends Controller
         ClientUser::setRole($store->id, (int) $emp['id'], $role);
 
         return back()->with('ok', $emp['name'] . ': ' . ($role === null ? 'access removed.' : 'access set to ' . $role . '.'));
+    }
+
+    /**
+     * Synced stores: set a new PIN here. It survives the sync until the PIN is
+     * changed in the POS (see App\Pos\PosSync).
+     */
+    public function resetPin(Request $request, Client $store, int $employee)
+    {
+        $employees = $this->employees($store);
+        $emp = $employees->find($employee) ?? abort(404);
+        $pin = trim((string) $request->input('pin'));
+        if (!preg_match('/^[0-9A-Za-z]{3,20}$/', $pin)) {
+            return back()->withErrors(['pin' => '3–20 letters or digits.']);
+        }
+        if ($store->pos_sync) {
+            EmployeePinOverride::remember($store->id, (int) $emp['id'], $emp['pin']);
+        }
+        $employees->setPin((int) $emp['id'], $pin);
+
+        return redirect()->route('admin.employees', $store->id)->with('ok', $emp['name'] . ': PIN changed.'
+            . ($store->pos_sync ? ' It stays until the PIN is changed in the POS.' : ''));
     }
 
     /**

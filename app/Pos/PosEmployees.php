@@ -121,4 +121,9 @@ class PosEmployees
 
         $this->db->update($sql . ' WHERE id = ?', $params);
     }
+
+    public function setPin(int $id, string $pin): void
+    {
+        $this->db->update('UPDATE tbl_employees SET pin = ? WHERE id = ?', [$pin, $id]);
+    }
 }

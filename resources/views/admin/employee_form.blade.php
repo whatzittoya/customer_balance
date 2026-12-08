@@ -15,6 +15,40 @@
     <a class="btn" href="{{ route('admin.employees', $store->id) }}">Back</a>
 </div>
 
+@if ($store->pos_sync && $isEdit)
+<div class="card" style="max-width:720px;">
+    <div class="note">Details come from the store's POS. Change them there; the next sync brings them here.</div>
+    <table class="list" style="margin-bottom:8px;">
+        <tr><th style="width:140px;">Name</th><td>{{ $employee['name'] }}</td></tr>
+        <tr><th>Code</th><td>{{ $employee['code'] ?: '—' }}</td></tr>
+        <tr><th>Job title</th><td>{{ $employee['jobTitle'] ?: '—' }}</td></tr>
+        <tr><th>Status</th><td>{{ (int) $employee['resigned'] === 1 ? 'Resigned' : ((int) $employee['active'] === 1 ? 'Working' : 'Inactive') }}</td></tr>
+        <tr><th>PIN</th><td>{{ $hasPin ? 'Set' : 'None' }}</td></tr>
+    </table>
+
+    <form method="post" action="{{ route('admin.employees.update', [$store->id, $employee['id']]) }}">
+        @csrf
+        <label>Point Member access</label>
+        <select name="access">
+            <option value="" @selected($access === '')>No access</option>
+            <option value="cashier" @selected($access === 'cashier')>Cashier</option>
+            <option value="admin" @selected($access === 'admin')>Admin</option>
+        </select>
+        <div class="actions"><button type="submit" class="btn btn-primary">Save access</button></div>
+    </form>
+</div>
+
+<div class="card" style="max-width:720px;">
+    <h2 style="margin:0 0 6px;font-size:17px;">Reset PIN</h2>
+    <p class="hint" style="margin:0 0 10px;">For signing in to Point Member. It stays until the PIN is changed in the POS, then the POS PIN applies again.</p>
+    <form method="post" action="{{ route('admin.employees.pin', [$store->id, $employee['id']]) }}" autocomplete="off">
+        @csrf
+        <input type="password" name="pin" required inputmode="numeric" autocomplete="new-password" style="max-width:240px;" placeholder="New PIN">
+        @error('pin')<div class="error">{{ $message }}</div>@enderror
+        <div class="actions"><button type="submit" class="btn">Set new PIN</button></div>
+    </form>
+</div>
+@else
 <div class="card" style="max-width:720px;">
     <form method="post" action="{{ $isEdit ? route('admin.employees.update', [$store->id, $employee['id']]) : route('admin.employees.store', $store->id) }}" autocomplete="off">
         @csrf
@@ -75,4 +109,5 @@
         </div>
     </form>
 </div>
+@endif
 @endsection

@@ -11,9 +11,15 @@
     </div>
     <div style="display:flex;gap:8px;">
         <a class="btn" href="{{ route('admin.clients') }}">Back</a>
-        <a class="btn btn-primary" href="{{ route('admin.employees.create', $store->id) }}">+ New staff</a>
+        @unless ($store->pos_sync)
+            <a class="btn btn-primary" href="{{ route('admin.employees.create', $store->id) }}">+ New staff</a>
+        @endunless
     </div>
 </div>
+
+@if ($store->pos_sync)
+    <div class="note">Staff come from {{ $store->name }}'s own POS through the sync app. Add or change them in the POS; here you set their access and can reset a PIN.</div>
+@endif
 
 <div class="filterbar">
     <input type="search" placeholder="Search staff by name, code, job title or access…" data-filter=".js-staff" autocomplete="off">
@@ -65,7 +71,7 @@
                         <div class="hint" style="color:var(--warn-ink);">Can't sign in: {{ !$hasPin ? 'no PIN' : 'not working' }}</div>
                     @endif
                 </td>
-                <td class="num"><a class="btn btn-sm" href="{{ route('admin.employees.edit', [$store->id, $id]) }}">Edit</a></td>
+                <td class="num"><a class="btn btn-sm" href="{{ route('admin.employees.edit', [$store->id, $id]) }}">{{ $store->pos_sync ? 'Access / PIN' : 'Edit' }}</a></td>
             </tr>
         @endforeach
         </tbody>

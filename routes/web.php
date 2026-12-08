@@ -23,6 +23,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('clients', [Admin\ClientController::class, 'store'])->name('clients.store');
         Route::get('clients/{store}/edit', [Admin\ClientController::class, 'edit'])->whereNumber('store')->name('clients.edit');
         Route::post('clients/{store}', [Admin\ClientController::class, 'update'])->whereNumber('store')->name('clients.update');
+        Route::get('clients/{store}/sync-app.zip', [Admin\ClientController::class, 'syncAgent'])->whereNumber('store')->name('clients.sync.zip');
+        Route::post('clients/{store}/sync-key', [Admin\ClientController::class, 'rotateSyncKey'])->whereNumber('store')->name('clients.sync.key');
 
         Route::get('clients/{store}/employees', [Admin\EmployeeController::class, 'index'])->whereNumber('store')->name('employees');
         Route::get('clients/{store}/employees/new', [Admin\EmployeeController::class, 'create'])->whereNumber('store')->name('employees.create');
@@ -30,6 +32,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('clients/{store}/employees/{employee}/edit', [Admin\EmployeeController::class, 'edit'])->whereNumber(['store', 'employee'])->name('employees.edit');
         Route::post('clients/{store}/employees/{employee}', [Admin\EmployeeController::class, 'update'])->whereNumber(['store', 'employee'])->name('employees.update');
         Route::post('clients/{store}/employees/{employee}/access', [Admin\EmployeeController::class, 'access'])->whereNumber(['store', 'employee'])->name('employees.access');
+        Route::post('clients/{store}/employees/{employee}/pin', [Admin\EmployeeController::class, 'resetPin'])->whereNumber(['store', 'employee'])->name('employees.pin');
     });
 });
 

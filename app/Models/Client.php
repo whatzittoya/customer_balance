@@ -14,15 +14,22 @@ class Client extends Model
     /** Slugs that would shadow the app's own paths. */
     public const RESERVED_SLUGS = [
         'admin', 'uploads', 'assets', 'vendor', 'config', 'src', 'templates', 'sql',
-        'setup', 'index.php', 'up', 'storage', 'build', 'favicon.ico', 'robots.txt',
+        'setup', 'index.php', 'up', 'storage', 'build', 'favicon.ico', 'robots.txt', 'api',
     ];
 
     /** Tables a POS database must have to be paired with a store. */
     public const REQUIRED_TABLES = ['tbl_customers', 'tbl_employees', 'tbl_point_transactions'];
 
-    protected $fillable = ['name', 'slug', 'logo_path', 'db_name', 'active'];
+    protected $fillable = ['name', 'slug', 'logo_path', 'db_name', 'active', 'pos_sync'];
 
-    protected $casts = ['active' => 'boolean'];
+    protected $casts = [
+        'active'       => 'boolean',
+        'pos_sync'     => 'boolean',
+        'sync_key'     => 'encrypted',
+        'last_sync_at' => 'datetime',
+    ];
+
+    protected $hidden = ['sync_key'];
 
     public function users(): HasMany
     {
@@ -71,6 +78,25 @@ class Client extends Model
     public function initial(): string
     {
         return mb_strtoupper(mb_substr((string) $this->name, 0, 1));
+    }
+
+    /**
+     * The key the sync app sends: "<clientId>.<secret>". Made on first use;
+     * rotateSyncKey() replaces it (installed sync apps then stop until re-downloaded).
+     */
+    public function syncKey(): string
+    {
+        if ((string) $this->sync_key === '') {
+            $this->rotateSyncKey();
+        }
+
+        return $this->id . '.' . $this->sync_key;
+    }
+
+    public function rotateSyncKey(): void
+    {
+        $this->sync_key = bin2hex(random_bytes(24));
+        $this->save();
     }
 
     /** URL inside this store, e.g. url('/{slug}/customers'). */

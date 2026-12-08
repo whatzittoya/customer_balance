@@ -15,4 +15,5 @@
     </form>
     <p class="center muted small" style="margin-top:18px;">We e-mail a 6-digit code to the address the store has for you.<br>No e-mail on file? Ask our staff at the counter.</p>
 </div>
+@include('app._install')
 @endsection
